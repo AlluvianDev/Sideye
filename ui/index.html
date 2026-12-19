@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Sideye</title>
+    <link rel="stylesheet" href="style.css" />
+    <script defer src="app.js"></script>
+  </head>
+  <body>
+    <div id="editor">
+      <header data-tauri-drag-region>
+        <strong data-tauri-drag-region><i class="mark"></i>SIDEYE</strong>
+        <label
+          class="launch startup"
+          title="Restore your last layout in hotbar mode at sign-in. Changes take effect immediately."
+          ><input id="startup" type="checkbox" disabled />Launch at
+          startup</label
+        >
+        <button
+          id="options"
+          data-icon="gamepad-2"
+          title="Game and browser settings"
+        >
+          Game &amp; browser
+        </button>
+        <label class="display"
+          ><i data-icon="monitor"></i
+          ><select id="display" aria-label="Target display"></select
+          ><i data-icon="chevron-down"></i
+        ></label>
+        <button
+          id="refresh"
+          title="Refresh displays"
+          data-icon="refresh-cw"
+        ></button>
+        <span class="rule"></span>
+        <button
+          title="Collapse to hotbar"
+          id="collapse"
+          data-icon="shrink"
+        ></button>
+        <button title="Minimize" id="min" data-icon="minus"></button>
+        <button class="quit" title="Quit Sideye" data-icon="x"></button>
+      </header>
+      <nav>
+        <div id="tabs"></div>
+        <button
+          id="capture"
+          data-icon="monitor"
+          title="Capture windows on this display"
+        >
+          Custom
+        </button>
+        <button id="add" data-icon="plus" title="New layout">New layout</button>
+      </nav>
+      <main>
+        <section class="preview">
+          <div class="row">
+            <h1>Layout preview</h1>
+            <label
+              class="launch full"
+              title="Keep windows below the hotbar and clear of the taskbar. Uncheck for full display with an auto-hiding hotbar."
+              ><input id="full" type="checkbox" />Reserve hotbar space</label
+            >
+            <small id="size"></small>
+          </div>
+          <div id="stage">
+            <div id="fit-note" role="status"></div>
+            <div id="screen">
+              <div id="zones"></div>
+              <div
+                id="handle"
+                role="slider"
+                tabindex="0"
+                aria-label="Resize first zone"
+                aria-valuemin="20"
+                aria-valuemax="80"
+              >
+                <i data-icon="grip-vertical"></i>
+              </div>
+            </div>
+          </div>
+          <div class="row ratios">
+            <label for="split">Split</label><output id="ratio"></output>
+            <input id="split" type="range" min="20" max="80" />
+            <button
+              id="reset"
+              data-icon="rotate-ccw"
+              title="Reset split"
+            ></button>
+          </div>
+        </section>
+        <aside>
+          <h2>Arrangement</h2>
+          <div id="patterns"></div>
+          <div class="row">
+            <h2>Apps</h2>
+            <button
+              id="swap"
+              data-icon="arrow-left-right"
+              title="Rotate apps through zones"
+            >
+              Swap
+            </button>
+          </div>
+          <div id="apps"></div>
+          <div class="row gap">
+            <label for="gap">App gap</label
+            ><input id="gap" type="range" min="0" max="32" /><output
+              id="pixels"
+            ></output>
+          </div>
+          <label class="launch"
+            ><input type="checkbox" id="launch" />Launch missing apps</label
+          >
+        </aside>
+      </main>
+      <footer>
+        <button id="log" data-icon="logs">Error log</button>
+        <div id="status" role="status"></div>
+        <button id="save" class="secondary" data-icon="save">
+          Save layout
+        </button>
+        <button id="apply" class="primary" data-icon="play">
+          Apply layout
+        </button>
+      </footer>
+    </div>
+    <button id="reveal" title="Show hotbar" aria-label="Show hotbar"></button>
+    <div id="bar">
+      <button id="open" title="Open layout editor"><i class="mark"></i></button>
+      <button
+        id="prev"
+        title="Previous layout"
+        data-icon="chevron-left"
+      ></button>
+      <div id="shared"></div>
+      <button id="current" title="Edit this layout"></button>
+      <button id="next" title="Next layout" data-icon="chevron-right"></button>
+      <span class="rule"></span>
+      <button
+        id="run"
+        class="primary"
+        data-icon="play"
+        title="Apply selected layout"
+      ></button>
+      <button
+        id="overlap"
+        hidden
+        data-icon="triangle-alert"
+        title="Window visibility details"
+      ></button>
+      <button id="edit" data-icon="settings-2" title="Edit layout"></button>
+      <button class="quit" data-icon="x" title="Quit Sideye"></button>
+    </div>
+    <dialog id="dialog">
+      <div class="row">
+        <h2 id="heading"></h2>
+        <button id="dismiss" title="Close" data-icon="x"></button>
+      </div>
+      <div id="content"></div>
+    </dialog>
+  </body>
+</html>

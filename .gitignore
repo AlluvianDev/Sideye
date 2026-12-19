@@ -1,0 +1,13 @@
+/target/
+/gen/
+/node_modules/
+*.log
+*.tmp
+/screenshots/
+
+**/node_modules/
+layouts.json
+.env*
+*.exe
+*.pdb
+.DS_Store
