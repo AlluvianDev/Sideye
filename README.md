@@ -8,6 +8,26 @@ Put Discord beside Spotify, give YouTube half the screen, or keep your game stat
 
 Built with Rust and Tauri. Tested on Windows. macOS and X11 adapters are included but have not been tested on native hardware. See [platforms and permissions](#platforms-and-permissions).
 
+## Design a layout
+
+Choose **Design layout** on a preset or Custom layout. Drag windows to move them, drag any corner to resize, or drag an app from the right onto another zone to swap assignments. Positions snap to 1% increments. Hold Alt for fine adjustments. The arrow keys move a focused zone and Shift + arrows resize it. Add and remove zones, use Ctrl + Z to undo an edit, then choose **Done** and **Save layout**. Cancel discards the design session. **New layout** makes a copy if you want to keep the original.
+
+![Sideye designer with three movable zones](docs/designer.png)
+
+## Global shortcuts and tray
+
+Minimize sends Sideye to the system tray when available. Use the tray menu to open the editor or hotbar, switch layouts, undo, or quit. Close exits Sideye. Open **Shortcuts** for key conflicts. Save edits before switching layouts globally.
+
+| Ctrl + Alt + Shift plus | Action |
+| --- | --- |
+| E | Open editor |
+| H | Show hotbar |
+| Left / Right arrow | Apply previous / next layout |
+| Enter | Apply selected layout |
+| Z | Undo last arrangement |
+
+**Undo** restores the previous positions of windows moved by the last arrangement in this session. It leaves launched apps open and does not roll back saved preferences. Closed or restarted apps can no longer be restored. On Windows, undo also restores minimized or maximized state.
+
 ## Save your current setup
 
 1. Arrange your windows on the second monitor. Select that display in Sideye.
@@ -18,7 +38,7 @@ Custom saves relative positions and sizes for up to 12 distinct apps or supporte
 
 ## First run on Windows
 
-1. [Build Sideye](#development) and open **target/release/sideye.exe** as your normal Windows user. This portable x64 development build is unsigned. It requires Microsoft Edge WebView2.
+1. [Download the Windows executable](https://github.com/AlluvianDev/Sideye/releases/latest) or [build Sideye](#development). Run it as your normal Windows user. This portable x64 development build is unsigned. It requires Microsoft Edge WebView2.
 2. Check the display selector. The first start selects a non-primary display if available. With only one monitor, the editor shows the primary display and reports that only one is connected. Connecting or rearranging monitors may change their numbers. Use the refresh button after a change.
 3. Start with **Chat + music** for an even split between Vesktop and Spotify. **Game night** opens with YouTube on the left, Vesktop at the top right and a music player at the bottom right. An existing three-app Game night profile with YouTube first keeps its app choices and switches to the 50/50 Sidebar preset on upgrade. Saving or applying persists this change. **Stats** pairs OP.GG with Statlocker.
 4. Click a zone or app row to change it. Choose **Choose a running app** for a different player or helper. This stores its process name, so that app must already be open the next time. Selecting a preset already assigned to another zone swaps the two.

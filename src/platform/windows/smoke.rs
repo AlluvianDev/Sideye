@@ -83,6 +83,8 @@ fn desktop_placement() {
             verify_tile(w, r)?;
             println!("Verified full-height half {r:?}");
         }
+        let history = crate::undo::History::default();
+        history.remember(&windows[1..])?;
         let rects = crate::layout::zones(area, 1., &profile)?;
         let sizes: Vec<_> = windows.iter().map(|w| minimum(w, 1.)).collect();
         println!("Measured: {sizes:?}");
@@ -181,6 +183,12 @@ fn desktop_placement() {
             verify_tile(w, r)?;
         }
         println!("Verified Custom capture and restore");
+        history.restore()?;
+        for (w, &r) in windows[1..].iter().zip(&halves) {
+            verify_tile(w, r)?;
+        }
+        assert!(history.restore().is_err());
+        println!("Verified undo to original frames and one-shot history");
         println!(
             "All three panes above the cover, normal window levels, focus and cover position unchanged"
         );

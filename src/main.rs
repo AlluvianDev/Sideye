@@ -2,8 +2,10 @@
 mod apps;
 mod browser;
 mod capture;
+mod desktop;
 mod fit;
 mod games;
+mod undo;
 type PendingRaise = std::sync::Mutex<Option<Vec<apps::Window>>>;
 type Tabs = std::sync::Mutex<apps::Shared>;
 mod layout;
@@ -253,8 +255,17 @@ async fn apply(
             }
         }
     }
+    let history = window.state::<undo::History>().inner().clone();
     let (shared, windows) = tauri::async_runtime::spawn_blocking(move || {
-        apps::arrange(p, rects, settings.launch, settings.browser, d.scale, login)
+        apps::arrange(
+            p,
+            rects,
+            settings.launch,
+            settings.browser,
+            d.scale,
+            login,
+            history,
+        )
     })
     .await
     .map_err(error)??;
@@ -322,8 +333,19 @@ async fn snapshot(
     .await
     .map_err(error)?
 }
+#[tauri::command]
+async fn undo_arrangement(window: WebviewWindow) -> Result<(), String> {
+    let history = window.state::<undo::History>().inner().clone();
+    tauri::async_runtime::spawn_blocking(move || history.restore())
+        .await
+        .map_err(error)??;
+    window.state::<Tabs>().lock().map_err(error)?.clear();
+    Ok(())
+}
+
 fn main() {
     let result = tauri::Builder::default()
+        .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .plugin(
             tauri_plugin_autostart::Builder::new()
                 .app_name("Sideye")
@@ -338,13 +360,17 @@ fn main() {
                 let _ = Store(log_dir.clone(), Default::default()).log(&p.to_string());
                 old(p);
             }));
+            app.manage(undo::History::default());
             app.manage(Tabs::default());
             app.manage(PendingRaise::default());
             app.manage(Store(dir, Default::default()));
+            desktop::setup(app.handle());
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
             displays,
+            desktop::integration,
+            undo_arrangement,
             at_login,
             snapshot,
             startup,

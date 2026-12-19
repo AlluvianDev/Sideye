@@ -94,6 +94,7 @@ async function issue(reason) {
   } catch (e) {
     message += "\n" + e;
   }
+  await win.show();
   if (compact) {
     try {
       await mode(false);
@@ -128,7 +129,80 @@ $("log").onclick = async () => {
     el("pre", "", text || "No errors recorded."),
   );
 };
-$("min").onclick = () => win.minimize();
+let integration = { tray: false, warnings: [] };
+$("min").onclick = () => (integration.tray ? win.hide() : win.minimize());
+$("keys").onclick = () => {
+  const rows = [
+    ["Open editor", "E"],
+    ["Show hotbar", "H"],
+    ["Previous / next layout", "← / →"],
+    ["Apply layout", "Enter"],
+    ["Undo arrangement", "Z"],
+  ];
+  modal(
+    "Global shortcuts",
+    ...rows.map(([label, key]) => {
+      const row = el("div", "keyrow");
+      row.append(
+        el("span", "", label),
+        el("kbd", "", "Ctrl + Alt + Shift + " + key),
+      );
+      return row;
+    }),
+    el(
+      "p",
+      "",
+      "In Design layout, use the arrow keys to move a zone. Hold Shift to resize, or press Ctrl + Z to undo an edit.",
+    ),
+    ...integration.warnings.map((w) => el("p", "", w)),
+  );
+};
+async function undo() {
+  if (busy || design.active()) return;
+  busy = true;
+  $("editor").inert = $("bar").inert = true;
+  try {
+    await invoke("undo_arrangement");
+    $("shared").replaceChildren();
+    $("overlap").hidden = true;
+    if (compact) await mode(true);
+    status("Previous window positions restored");
+  } finally {
+    busy = false;
+    $("editor").inert = $("bar").inert = false;
+  }
+}
+$("undo").onclick = undo;
+async function desktopAction({ payload: id }) {
+  if (!settings || busy || dialog.open) return;
+  if (design.active()) {
+    if (id === "undo") $("backStep").click();
+    if (id === "quit") {
+      design.finish(true);
+      document.querySelector(".quit").click();
+    }
+    return;
+  }
+  if (id === "quit") return document.querySelector(".quit").click();
+  if (id === "editor" || id === "hotbar") return mode(id === "hotbar");
+  if (id === "undo") return undo();
+  if (!["previous", "next", "apply"].includes(id)) return;
+  if (dirty) {
+    await win.show();
+    await mode(false);
+    status("Save your edits before using global layout shortcuts.");
+    return;
+  }
+  const old = settings.active;
+  if (id !== "apply") switchProfile(old + (id === "next" ? 1 : -1));
+  try {
+    await apply();
+  } catch (e) {
+    switchProfile(old);
+    throw e;
+  }
+}
+
 document.querySelectorAll(".quit").forEach(
   (b) =>
     (b.onclick = async () => {
@@ -468,6 +542,7 @@ function render() {
         el("span", "", name),
         icon("chevron-down"),
       );
+      if (design.active()) design.row(b, i);
       b.title = "Change app in zone " + num(i);
       return b;
     }),
@@ -643,7 +718,11 @@ function preview(advice = null) {
         (edge(r.y + r.h, H) - b) * k,
       ];
     });
-    notes.push("Custom · Captured positions");
+    notes.push(
+      design.active()
+        ? "Move zones · Resize corners · Drag apps here to swap"
+        : "Custom · Saved positions",
+    );
   } else if (Array.isArray(advice)) {
     const [plan, browser] = advice;
     const first = plan.zones[0];
@@ -696,6 +775,7 @@ function preview(advice = null) {
         el("b", "", name),
         el("small", "", dims),
       );
+      if (design.active()) design.zone(z, i);
       if (shared.includes(i)) {
         const panel = el("div", "zone stack");
         panel.style.cssText = z.style.cssText;
@@ -710,6 +790,7 @@ function preview(advice = null) {
       return z;
     }),
   );
+  if (design.active()) design.update();
   const grip = $("handle");
   grip.hidden = single || shared.length === cells.length;
   grip.style.left = (row ? w / 2 : cells[0][2] + g / 2) + "px";
@@ -885,6 +966,7 @@ $("display").onchange = async () => {
 $("refresh").onclick = () => refresh();
 async function start() {
   try {
+    await window.__TAURI__.event.listen("desktop-action", desktopAction);
     settings = await invoke("load");
     const login = Boolean(await invoke("at_login"));
     const target = settings.display;
@@ -911,6 +993,9 @@ async function start() {
         await invoke("report", { message });
       }
     }
+    integration = (await invoke("integration")) ?? integration;
+    if (integration.warnings.length)
+      status("Desktop controls unavailable · See Shortcuts");
     await updateStartup();
     setInterval(checkGame, 4000);
   } catch (e) {
@@ -955,6 +1040,7 @@ function sharedButtons(indices) {
 const gameState = { active: null, restore: null, checking: false, misses: 0 };
 const available = () =>
   !busy &&
+  !design.active() &&
   !dialog.open &&
   !dirty &&
   settings &&
@@ -1122,4 +1208,5 @@ function setupGame() {
 }
 $("options").onclick = setupGame;
 
+design.init();
 start();

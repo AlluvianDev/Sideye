@@ -192,6 +192,7 @@ pub fn arrange(
     browser: Browser,
     scale: f64,
     login: bool,
+    history: crate::undo::History,
 ) -> Result<(Shared, Vec<Window>), String> {
     platform::authorize()?;
     let mut windows = platform::list()?;
@@ -247,6 +248,9 @@ pub fn arrange(
             chosen.iter().map(|w| platform::minimum(w, scale)).collect()
         };
         let plan = fit::adapt(profile.pattern, &rects, &minimums)?;
+        if pass == 0 {
+            history.remember(&chosen)?;
+        }
         // Raise the first shared app last so it starts at the front.
         let place = if matches!(profile.pattern, Pattern::Sidebar | Pattern::Custom) {
             platform::tile

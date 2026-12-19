@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>Sideye</title>
     <link rel="stylesheet" href="style.css" />
+    <script defer src="designer.js"></script>
     <script defer src="app.js"></script>
   </head>
   <body>
@@ -40,7 +41,7 @@
           id="collapse"
           data-icon="shrink"
         ></button>
-        <button title="Minimize" id="min" data-icon="minus"></button>
+        <button title="Minimize to tray" id="min" data-icon="minus"></button>
         <button class="quit" title="Quit Sideye" data-icon="x"></button>
       </header>
       <nav>
@@ -57,7 +58,9 @@
       <main>
         <section class="preview">
           <div class="row">
-            <h1>Layout preview</h1>
+            <button id="design" class="secondary" data-icon="pencil">
+              Design layout
+            </button>
             <label
               class="launch full"
               title="Keep windows below the hotbar and clear of the taskbar. Uncheck for full display with an auto-hiding hotbar."
@@ -80,6 +83,13 @@
                 <i data-icon="grip-vertical"></i>
               </div>
             </div>
+          </div>
+          <div id="tools" class="row" hidden>
+            <button id="addZone" data-icon="plus">Add</button
+            ><button id="removeZone" data-icon="minus">Remove</button>
+            <button id="backStep" data-icon="undo-2" title="Undo edit"></button>
+            <button id="discardDesign">Cancel</button
+            ><button id="finishDesign" class="primary">Done</button>
           </div>
           <div class="row ratios">
             <label for="split">Split</label><output id="ratio"></output>
@@ -117,6 +127,10 @@
         </aside>
       </main>
       <footer>
+        <button id="undo" data-icon="undo-2" title="Undo last arrangement">
+          Undo
+        </button>
+        <button id="keys">Shortcuts</button>
         <button id="log" data-icon="logs">Error log</button>
         <div id="status" role="status"></div>
         <button id="save" class="secondary" data-icon="save">

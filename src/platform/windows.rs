@@ -442,3 +442,70 @@ pub fn web(url: &str) -> Result<(), String> {
 
 #[cfg(test)]
 mod smoke;
+
+pub struct Previous {
+    window: Window,
+    pid: u32,
+    placement: WINDOWPLACEMENT,
+    frame: Rect,
+}
+pub fn previous(windows: &[Window]) -> Result<Vec<Previous>, String> {
+    windows
+        .iter()
+        .map(|w| {
+            let h = window_handle(w)?;
+            let mut pid = 0;
+            let mut placement = WINDOWPLACEMENT {
+                length: size_of::<WINDOWPLACEMENT>() as u32,
+                ..Default::default()
+            };
+            // SAFETY: handle checked above, both output buffers live through the calls.
+            unsafe {
+                GetWindowThreadProcessId(h, &mut pid);
+                if pid == 0 || GetWindowPlacement(h, &mut placement) == 0 {
+                    return Err(format!("Could not record {} for undo.", w.app));
+                }
+            }
+            let (_, v) = bounds(h)?;
+            Ok(Previous {
+                window: w.clone(),
+                pid,
+                placement,
+                frame: Rect {
+                    x: v.left,
+                    y: v.top,
+                    w: v.right - v.left,
+                    h: v.bottom - v.top,
+                },
+            })
+        })
+        .collect()
+}
+
+pub fn restore(item: &Previous) -> Result<(), String> {
+    let h = window_handle(&item.window)?;
+    let mut pid = 0;
+    // SAFETY: only restore the original handle in its original process.
+    unsafe {
+        GetWindowThreadProcessId(h, &mut pid);
+        if pid != item.pid {
+            return Err(format!("{} restarted. Undo skipped it.", item.window.app));
+        }
+        let mut saved = item.placement;
+        saved.flags |= WPF_ASYNCWINDOWPLACEMENT;
+        if SetWindowPlacement(h, &saved) == 0 {
+            return Err(format!(
+                "Could not restore {}: {}",
+                item.window.app,
+                std::io::Error::last_os_error()
+            ));
+        }
+    }
+    std::thread::sleep(std::time::Duration::from_millis(140));
+    if item.placement.showCmd == SW_SHOWNORMAL as u32
+        && verify_tile(&item.window, item.frame).is_err()
+    {
+        tile(&item.window, item.frame)?;
+    }
+    Ok(())
+}

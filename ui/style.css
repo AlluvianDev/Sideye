@@ -880,3 +880,116 @@ input[type="text"] {
   margin-left: auto;
   color: var(--dim);
 }
+
+#design {
+  padding: 0 12px;
+  color: var(--lime);
+  height: 32px;
+}
+#keys,
+#undo {
+  padding: 0 6px;
+  color: var(--dim);
+}
+#tools[hidden],
+.designing .ratios {
+  display: none;
+}
+#tools {
+  gap: 6px;
+  height: 34px;
+}
+#tools button {
+  font-size: 13px;
+  height: 32px;
+}
+#discardDesign {
+  margin-left: auto;
+}
+.designing #design {
+  background: #273713;
+  border-color: var(--lime);
+}
+.designing #screen {
+  background: radial-gradient(#4b5044 1px, transparent 1px) 0 0/5% 5%;
+  outline: 1px dashed #707565;
+}
+.designing .zone {
+  cursor: grab;
+  touch-action: none;
+}
+.designing .zone.picked {
+  border: 2px solid var(--lime);
+  background: #243017;
+  color: var(--lime);
+  z-index: 20 !important;
+}
+.designing .zone:active {
+  cursor: grabbing;
+}
+.zone .corner {
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  background: var(--lime);
+  border: 3px solid #243017;
+}
+.nw,
+.se {
+  cursor: nwse-resize;
+}
+.ne,
+.sw {
+  cursor: nesw-resize;
+}
+.nw,
+.ne {
+  top: 0;
+}
+.sw,
+.se {
+  bottom: 0;
+}
+.nw,
+.sw {
+  left: 0;
+}
+.ne,
+.se {
+  right: 0;
+}
+.designing #apps .app {
+  cursor: grab;
+  touch-action: none;
+}
+.designing #apps .app.selected,
+.zone.drop {
+  border-color: var(--lime);
+  color: var(--lime);
+}
+.designing .zone.drop {
+  background: #445b20;
+}
+.keyrow {
+  display: flex;
+  justify-content: space-between;
+  color: var(--dim);
+  gap: 16px;
+}
+.keyrow kbd {
+  color: var(--lime);
+  font: inherit;
+}
+#status {
+  min-width: 0;
+  max-height: 48px;
+  overflow: auto;
+}
+
+.designing .zone::before,
+.designing .zone::after {
+  display: none;
+}
+.designing .zone:not(.picked) .corner {
+  opacity: 0.5;
+}

@@ -16,8 +16,15 @@ const { chromium } = require("playwright"),
         window.tick = fn;
       };
       window.__TAURI__ = {
+        event: {
+          listen: async (_, fn) => {
+            window.action = (payload) => fn({ payload });
+          },
+        },
         core: {
           invoke: async (name, args) => {
+            if (name === "integration") return { tray: true, warnings: [] };
+            if (name === "undo_arrangement") window.undone = true;
             const login = location.search.includes("login");
             if (name === "at_login") return login;
             if (name === "snapshot")
@@ -123,7 +130,13 @@ const { chromium } = require("playwright"),
             if (name === "save") window.saved = args.settings;
           },
         },
-        window: { getCurrentWindow: () => ({ show: () => {}, close() {} }) },
+        window: {
+          getCurrentWindow: () => ({
+            hide: () => (window.hiddenToTray = true),
+            show: () => {},
+            close() {},
+          }),
+        },
       };
     });
     page.setDefaultTimeout(3000);
@@ -321,6 +334,53 @@ const { chromium } = require("playwright"),
       await page.evaluate(() => window.reported),
       /Player unavailable/,
     );
+
+    await page.goto("http://sideye.test/index.html");
+    await page.waitForSelector(".zone");
+    await page.click("#min");
+    assert.equal(await page.evaluate(() => window.hiddenToTray), true);
+    await page.evaluate(() => window.action("next"));
+    assert.equal(await page.evaluate(() => window.applied), 1);
+    await page.evaluate(() => window.action("undo"));
+    assert.equal(await page.evaluate(() => window.undone), true);
+    await page.evaluate(() => window.action("editor"));
+    await page.click("#design");
+    await page.click("#addZone");
+    assert.equal(await page.locator(".zone").count(), 4);
+    await page.click("#backStep");
+    assert.equal(await page.locator(".zone").count(), 3);
+    await page.click("#discardDesign");
+    await page.click("#design");
+    const drag = async (loc, dx, dy) => {
+      const r = await loc.boundingBox();
+      await page.mouse.move(r.x + r.width / 2, r.y + r.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(r.x + r.width / 2 + dx, r.y + r.height / 2 + dy, {
+        steps: 8,
+      });
+      await page.mouse.up();
+    };
+    const first = page.locator(".zone").first();
+    await drag(first.locator(".se"), -60, -60);
+    await drag(first, 25, 25);
+    assert.ok((await first.boundingBox()).x > left.x + 10);
+    await page
+      .locator("#apps .app")
+      .first()
+      .dragTo(page.locator(".zone").nth(1));
+    assert.equal(await first.locator("b").innerText(), "Vesktop");
+    await shot("designer");
+    await page.click("#finishDesign");
+    await page.click("#save");
+    const custom = await page.evaluate(() => saved.profiles[1]);
+    assert.equal(custom.pattern, "custom");
+    assert.ok(
+      custom.frames[0].x > 0 &&
+        custom.frames[0].w < 450000 &&
+        custom.frames[0].h < 900000 &&
+        custom.frames[0].y > 0,
+    );
+    assert.equal(custom.apps[0], "vesktop");
     console.log("UI passed");
   } finally {
     await browser.close();
