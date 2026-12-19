@@ -1,4 +1,20 @@
-# Sideye
+# Sideye 1.4.0-beta.1
+
+**Local preview.** [Open the testing checklist](TESTING.md) and try [the example preset](examples/After-hours.sideye.json). The GitHub release remains 0.9.0. This branch contains unpublished changes. Quit any earlier version before launching this one.
+
+## Preview features
+
+- Open the sliders icon beside Refresh for **Displays**, **Appearance**, **Launchers**, **Games** and **Updates**. Multiple secondary displays share one hotbar. The display assignments use operating system display names, which can change when a dock or video port changes. Assign distinct apps for each display.
+- The optional reconnect scan runs every five seconds when idle. Only assigned secondary displays are restored. **Apply all** groups the moves for Undo. A game-linked layout can temporarily replace the current display layout.
+- Launch paths are selected locally through the file picker. They are saved in `launchers.json` and excluded from exports. Only select trusted applications. Launchers that delegate to another process may require manually selecting the running app instead.
+- Streaming mode masks the current hotbar label, suppresses launching missing apps and requests OS capture protection for Sideye. Test your recording setup. It cannot protect other apps or guarantee invisibility.
+- Gallery exports the selected layout as JSON. You can import up to 24 presets for review. The optional online gallery reads the most recent open issues with the `sideye-layout` label on AlluvianDev/Sideye. Use raw exported JSON or a fenced JSON block in the issue body. The maintainer must assign the label. Online submissions with custom executable names are excluded. Sideye does not publish anything.
+- The opt-in updater checks stable releases at launch. Only a newer Windows x64 release with a valid Ed25519 signature can replace this executable. It retains a versioned backup and waits for your next manual restart. This does not provide Windows Authenticode signing.
+- Maintainers can prepare a stable asset with Windows PowerShell 7 and Node.js using `tools/Sign-Update.ps1 -Tag v1.4.0 -Executable ./Sideye-windows-x64.exe -KeyFile <private-key-path>`. Upload that exact executable and its .sig file under the matching stable tag. The private key is protected by Windows DPAPI, tied to the issuing Windows account and kept outside this repository. Keep the protected key safe. Do not distribute it.
+
+![Display assignments](docs/displays.png)
+
+## Sideye
 
 **Arrange your second monitor once. Get it back every time you sign in.**
 
@@ -34,14 +50,14 @@ Minimize sends Sideye to the system tray when available. Use the tray menu to op
 2. Choose **Custom** in the top row. Review the apps, clear any you want to leave out, and name the layout.
 3. Click **Save Custom**. Select the new layout and press **Apply layout** whenever you want it back.
 
-Custom saves relative positions and sizes for up to 12 distinct apps or supported sites. It clips windows to the available area, skips windows mostly off the display and keeps one window per target. Background windows may appear in the list. Keep browser sites in separate windows. Captures store app identifiers and geometry locally. Window titles, screenshots, tabs and documents are never saved as part of a layout. Generic apps must already be running when you restore them.
+Custom saves relative positions and sizes for up to 12 distinct apps or supported sites. It clips windows to the available area, skips windows mostly off the display and keeps one window per target. Background windows may appear in the list. Keep browser sites in separate windows. Captures store app identifiers and geometry locally. Window titles, screenshots, tabs and documents are never saved as part of a layout. Generic apps without a saved executable must already be running when you restore them.
 
 ## First run on Windows
 
-1. [Download the Windows executable](https://github.com/AlluvianDev/Sideye/releases/latest) or [build Sideye](#development). Run it as your normal Windows user. This portable x64 development build is unsigned. It requires Microsoft Edge WebView2.
+1. [Build the preview](#development) or use the local preview executable. Run it as your normal Windows user. This portable x64 development build is unsigned. It requires Microsoft Edge WebView2.
 2. Check the display selector. The first start selects a non-primary display if available. With only one monitor, the editor shows the primary display and reports that only one is connected. Connecting or rearranging monitors may change their numbers. Use the refresh button after a change.
 3. Start with **Chat + music** for an even split between Vesktop and Spotify. **Game night** opens with YouTube on the left, Vesktop at the top right and a music player at the bottom right. An existing three-app Game night profile with YouTube first keeps its app choices and switches to the 50/50 Sidebar preset on upgrade. Saving or applying persists this change. **Stats** pairs OP.GG with Statlocker.
-4. Click a zone or app row to change it. Choose **Choose a running app** for a different player or helper. This stores its process name, so that app must already be open the next time. Selecting a preset already assigned to another zone swaps the two.
+4. Click a zone or app row to change it. Choose **Choose a running app** for a different player or helper. This stores its process name, so that app must already be open unless you set up a launcher. Selecting a preset already assigned to another zone swaps the two.
 5. Drag the divider or use the Split slider. Arrow keys also work. You can change the first split between 20% and 80%. In Sidebar the right side is split equally. Thirds distributes the remaining width equally. Grid splits both columns halfway down. Gap controls spacing between windows in display-scaled pixels. Set it to zero to tile windows edge to edge.
 6. **New layout** copies the selected layout. The pencil renames or deletes it. Save up to 12 layouts. **Save layout** saves the whole collection, display and launch preference without moving windows. **Apply layout** arranges the windows, remembers the successful layout and opens the hotbar. Launching Sideye alone does not apply a layout.
 
@@ -51,7 +67,7 @@ Custom saves relative positions and sizes for up to 12 distinct apps or supporte
 
 Sideye waits up to 15 seconds for the saved display and up to 15 seconds for apps. It skips automatic sign-in placement if the saved secondary display is unavailable. Click the warning on the hotbar for details. Once your display and apps are ready, choose the correct display and apply again.
 
-**Upgrading from Sidecar?** Disable its startup entry before enabling Sideye to avoid launching both. The settings folder keeps its original identifier so existing layouts carry over. Apply a layout once to set your sign-in choice.
+**Upgrading from Sidecar?** Disable its startup entry before enabling Sideye to avoid launching both. The preview reads a copy of existing layouts without game links until it saves to its separate folder. Apply a layout once to set your sign-in choice.
 
 **Reserve hotbar space** is checked by default, including on upgrade. Sideye uses the work area of the selected monitor and subtracts the hotbar height at its display scale. On a 1920 × 1080 Windows monitor with a 48 px taskbar and 50 px Sideye bar, apps get 1920 × 982. Hover over the preview dimensions to see the breakdown. Uncheck this option to use the full panel with an auto-hiding bar. In that mode the taskbar and hotbar can overlap apps. Save or apply to remember this choice across layouts.
 
@@ -81,7 +97,7 @@ Sideye checks for linked game windows about every four seconds while it is open 
 
 **Sidebar** always uses three separate rectangles. With the divider at 50%, YouTube gets the left half, and the two windows on the right split the height evenly. The slider changes the divider and the reset button returns it to 50%. With zero gap and 1920 × 982 available, the left window is 960 × 982 and the other two windows are each 960 × 491.
 
-On Windows, Sidebar requests exact bounds using [SetWindowPos](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-setwindowpos) with SWP_NOSENDCHANGING and checks the visible frames again after resizing. This can fit windows below their usual drag minimum. An app can still reassert its size or clip its own controls at small sizes. Try reducing the app's zoom if available. Keep your player open in a normal desktop window. A custom process such as player.exe must be open before applying.
+On Windows, Sidebar requests exact bounds using [SetWindowPos](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-setwindowpos) with SWP_NOSENDCHANGING and checks the visible frames again after resizing. This can fit windows below their usual drag minimum. An app can still reassert its size or clip its own controls at small sizes. Try reducing the app's zoom if available. Keep your player open in a normal desktop window. A custom process such as player.exe must be open before applying unless a launch path is registered.
 
 For presets other than Sidebar, Sideye may adjust the divider to respect Windows sizing hints. If those arrangements cannot fit, the hotbar can switch between overlapping apps.
 
@@ -93,7 +109,7 @@ The collapse button in the title bar opens the always-on-top bar without arrangi
 
 - Sideye matches native windows by process and web apps by visible browser title. If several windows match, the first highest-priority match is used. A browser window moves with **all its tabs**. Keep each service visible in a separate window and close unrelated matching windows before applying.
 - With **Launch missing apps** enabled, supported desktop installations of Vesktop, Discord and Spotify are tried first when no matching window is open. If no launcher is available, Sideye tries the web app, including Discord web for Vesktop. Other supported sites besides YouTube and YouTube Music use a Chromium browser in app mode. For those sites the Windows order starts with Edge. A working installation, network and sign-in may be needed. Sideye never asks for service credentials.
-- Launching only supports built-in targets. An app selected by process name is never executed by that name. Websites and browser-based players can change their window title while loading or playing media. If matching fails, open the target yourself in its own window and retry. A dedicated player process is more reliable for changing song titles.
+- Launching supports built-in targets and explicitly chosen local executables. An app selected by process name is never executed by that name. Websites and browser-based players can change their window title while loading or playing media. If matching fails, open the target yourself in its own window and retry. A dedicated player process is more reliable for changing song titles.
 - No selected windows are moved until every zone has a distinct match. Launched apps remain open if matching times out after about 15 seconds. If an app refuses placement, other windows may have already moved. Try a larger zone, exit full screen, restore a window from the tray, or run both applications as the same user. Some apps enforce minimum sizes.
 
 ## Platforms and permissions
@@ -109,9 +125,9 @@ The collapse button in the title bar opens the always-on-top bar without arrangi
 
 Open **Error log** to see the latest 100 entries and the local file path. The log is created on the first error. It rotates around 512 KiB and retains one previous file. Entries include timestamps, app names and error details. Review before sharing. Sideye keeps these files locally.
 
-- Windows uses `%APPDATA%\app.sidecar.layout`.
-- macOS uses `~/Library/Application Support/app.sidecar.layout`.
-- Linux uses `$XDG_CONFIG_HOME/app.sidecar.layout` or `~/.config/app.sidecar.layout`.
+- Windows uses `%APPDATA%\app.sideye.preview`.
+- macOS uses `~/Library/Application Support/app.sideye.preview`.
+- Linux uses `$XDG_CONFIG_HOME/app.sideye.preview` or `~/.config/app.sideye.preview`.
 
 The same directory contains `layouts.json`. Settings are validated and replaced using a temporary file. If a damaged file prevents loading, exit Sideye, rename that file as a backup and reopen to load defaults. Files remain on the machine when you remove the executable.
 

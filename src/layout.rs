@@ -38,6 +38,19 @@ pub struct Settings {
     pub launch: bool,
     #[serde(default)]
     pub browser: crate::browser::Browser,
+    #[serde(default)]
+    pub preferences: Preferences,
+}
+#[derive(Clone, Debug, Default, Serialize, Deserialize, PartialEq)]
+#[serde(default)]
+pub struct Preferences {
+    pub bindings: std::collections::BTreeMap<String, usize>,
+    pub reconnect: bool,
+    pub streaming: bool,
+    pub auto_updates: bool,
+    pub theme: String,
+    pub position: String,
+    pub compact_bar: bool,
 }
 impl Default for Settings {
     fn default() -> Self {
@@ -68,6 +81,7 @@ impl Default for Settings {
             display: None,
             launch: true,
             browser: Default::default(),
+            preferences: Default::default(),
         }
     }
 }
@@ -106,6 +120,11 @@ impl Settings {
     }
     pub fn validate(&self) -> Result<(), String> {
         if self.last_applied.is_some_and(|i| i >= self.profiles.len())
+            || self
+                .preferences
+                .bindings
+                .values()
+                .any(|&i| i >= self.profiles.len())
             || self.active >= self.profiles.len()
             || self.profiles.len() > 12
         {

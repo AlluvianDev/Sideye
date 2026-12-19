@@ -1,7 +1,7 @@
 {
-  "productName": "Sideye",
-  "version": "0.9.0",
-  "identifier": "app.sidecar.layout",
+  "productName": "Sideye Preview",
+  "version": "1.4.0-beta.1",
+  "identifier": "app.sideye.preview",
   "build": {
     "frontendDist": "ui"
   },

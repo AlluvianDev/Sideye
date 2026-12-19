@@ -5,7 +5,9 @@ mod capture;
 mod desktop;
 mod fit;
 mod games;
+mod library;
 mod undo;
+mod updates;
 type PendingRaise = std::sync::Mutex<Option<Vec<apps::Window>>>;
 type Tabs = std::sync::Mutex<apps::Shared>;
 mod layout;
@@ -116,6 +118,8 @@ fn resize(
     bar: bool,
     tabs: u8,
     peek: bool,
+    position: String,
+    small: bool,
 ) -> Result<(), String> {
     let d = find(&window, &id)?;
     let a = d.area;
@@ -124,7 +128,7 @@ fn resize(
         (px(84.), px(8.))
     } else if bar {
         (
-            px(388. + 112. * f64::from(tabs.min(4))).min(a.w),
+            px((if small { 318. } else { 388. }) + 112. * f64::from(tabs.min(4))).min(a.w),
             px(BAR_HEIGHT),
         )
     } else {
@@ -141,7 +145,13 @@ fn resize(
         .map_err(error)?;
     // The native frame can extend several pixels past each side of the webview.
     // Measure after moving between displays so the frame uses the target DPI.
-    let x = a.x + (a.w - window.outer_size().map_err(error)?.width as i32) / 2;
+    let available = (a.w - window.outer_size().map_err(error)?.width as i32).max(0);
+    let x = a.x
+        + match (bar, position.as_str()) {
+            (true, "left") => 0,
+            (true, "right") => available,
+            _ => available / 2,
+        };
     window
         .set_position(PhysicalPosition::new(x, y))
         .map_err(error)?;
@@ -149,6 +159,15 @@ fn resize(
 }
 #[tauri::command]
 fn load(store: State<Store>) -> Result<Settings, String> {
+    if !store.0.join("layouts.json").exists()
+        && let Some(base) = store.0.parent()
+    {
+        let mut old = Store(base.join("app.sidecar.layout"), Default::default()).load()?;
+        for p in &mut old.profiles {
+            p.game = None;
+        }
+        return Ok(old);
+    }
     store.load()
 }
 #[tauri::command]
@@ -231,6 +250,7 @@ async fn show_tab(
 async fn apply(
     window: WebviewWindow,
     login: bool,
+    batch: Option<u32>,
     pending: State<'_, PendingRaise>,
     settings: Settings,
     tabs: State<'_, Tabs>,
@@ -255,16 +275,21 @@ async fn apply(
             }
         }
     }
+    let paths = library::read_paths(&window.state::<Store>())?;
     let history = window.state::<undo::History>().inner().clone();
     let (shared, windows) = tauri::async_runtime::spawn_blocking(move || {
         apps::arrange(
             p,
             rects,
-            settings.launch,
+            settings.launch && !settings.preferences.streaming,
             settings.browser,
             d.scale,
             login,
-            history,
+            apps::Context {
+                history,
+                paths,
+                batch,
+            },
         )
     })
     .await
@@ -343,12 +368,16 @@ async fn undo_arrangement(window: WebviewWindow) -> Result<(), String> {
     Ok(())
 }
 
+#[tauri::command]
+fn privacy(window: WebviewWindow, enabled: bool) -> Result<(), String> {
+    window.set_content_protected(enabled).map_err(error)
+}
 fn main() {
     let result = tauri::Builder::default()
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .plugin(
             tauri_plugin_autostart::Builder::new()
-                .app_name("Sideye")
+                .app_name("Sideye Preview")
                 .arg("--startup")
                 .build(),
         )
@@ -369,6 +398,14 @@ fn main() {
         })
         .invoke_handler(tauri::generate_handler![
             displays,
+            library::community,
+            library::launchers,
+            library::forget_launcher,
+            library::pick_launcher,
+            library::parse_layout,
+            library::export_layout,
+            updates::update,
+            privacy,
             desktop::integration,
             undo_arrangement,
             at_login,

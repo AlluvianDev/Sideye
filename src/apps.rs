@@ -185,6 +185,11 @@ pub fn inspect(
 }
 // Resolve all targets before moving any windows. Never reuse one browser window for two zones.
 pub type Shared = Vec<(usize, Window, Rect)>;
+pub struct Context {
+    pub history: crate::undo::History,
+    pub paths: crate::library::Paths,
+    pub batch: Option<u32>,
+}
 pub fn arrange(
     profile: Profile,
     rects: Vec<Rect>,
@@ -192,10 +197,15 @@ pub fn arrange(
     browser: Browser,
     scale: f64,
     login: bool,
-    history: crate::undo::History,
+    context: Context,
 ) -> Result<(Shared, Vec<Window>), String> {
     platform::authorize()?;
     let mut windows = platform::list()?;
+    let Context {
+        history,
+        paths,
+        batch,
+    } = context;
     let since = Instant::now();
     let mut failed = vec![];
     let mut started = HashSet::new();
@@ -218,7 +228,12 @@ pub fn arrange(
                 if launch
                     && (!login || since.elapsed() >= Duration::from_secs(3))
                     && started.insert(i)
-                    && let Err(e) = target.launch(browser, &windows)
+                    && let Err(e) = match target {
+                        Target::Process(n) if paths.contains_key(n) => {
+                            crate::library::start(&paths[n], n)
+                        }
+                        _ => target.launch(browser, &windows),
+                    }
                 {
                     failed.push(format!("{}: {e}", target.label()))
                 }
@@ -249,7 +264,7 @@ pub fn arrange(
         };
         let plan = fit::adapt(profile.pattern, &rects, &minimums)?;
         if pass == 0 {
-            history.remember(&chosen)?;
+            history.remember(&chosen, batch)?;
         }
         // Raise the first shared app last so it starts at the front.
         let place = if matches!(profile.pattern, Pattern::Sidebar | Pattern::Custom) {

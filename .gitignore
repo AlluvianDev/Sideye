@@ -11,3 +11,9 @@ layouts.json
 *.exe
 *.pdb
 .DS_Store
+
+*.dpapi
+*.pem
+*.key
+*.bak
+launchers.json

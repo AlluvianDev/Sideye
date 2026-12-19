@@ -6,6 +6,7 @@
     <title>Sideye</title>
     <link rel="stylesheet" href="style.css" />
     <script defer src="designer.js"></script>
+    <script defer src="studio.js"></script>
     <script defer src="app.js"></script>
   </head>
   <body>
@@ -35,7 +36,12 @@
           title="Refresh displays"
           data-icon="refresh-cw"
         ></button>
-        <span class="rule"></span>
+        <button
+          id="studio"
+          data-icon="settings-2"
+          title="Sideye settings"
+        ></button
+        ><span class="rule"></span>
         <button
           title="Collapse to hotbar"
           id="collapse"
@@ -53,6 +59,7 @@
         >
           Custom
         </button>
+        <button id="library" data-icon="layout-grid">Gallery</button>
         <button id="add" data-icon="plus" title="New layout">New layout</button>
       </nav>
       <main>

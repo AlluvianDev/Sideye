@@ -84,7 +84,9 @@ fn desktop_placement() {
             println!("Verified full-height half {r:?}");
         }
         let history = crate::undo::History::default();
-        history.remember(&windows[1..])?;
+        history.remember(&windows[1..2], Some(1))?;
+        history.remember(&windows[2..], Some(1))?;
+        assert!(history.remember(&windows[2..], Some(1)).is_err());
         let rects = crate::layout::zones(area, 1., &profile)?;
         let sizes: Vec<_> = windows.iter().map(|w| minimum(w, 1.)).collect();
         println!("Measured: {sizes:?}");

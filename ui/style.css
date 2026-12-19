@@ -993,3 +993,127 @@ input[type="text"] {
 .designing .zone:not(.picked) .corner {
   opacity: 0.5;
 }
+
+#library {
+  font-size: 13px;
+  flex-shrink: 0;
+}
+#studio {
+  color: var(--lime);
+}
+#editor nav {
+  gap: 4px;
+}
+#capture {
+  margin-left: auto;
+}
+#studio i {
+  width: 18px;
+  height: 18px;
+}
+dialog:has(.studio-nav),
+dialog:has(.preset-grid) {
+  width: min(585px, 95vw);
+}
+.studio-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 10px;
+}
+.studio-nav button {
+  font-size: 13px;
+  color: var(--dim);
+}
+.studio-nav .chosen {
+  color: var(--lime);
+  background: var(--fill);
+  border-bottom: 2px solid currentColor;
+}
+.preset-grid {
+  display: grid;
+  gap: 6px;
+  max-height: 350px;
+  overflow: auto;
+}
+.preset {
+  height: 58px;
+  border: 1px solid var(--line);
+  background: var(--fill);
+  justify-content: flex-start;
+  text-align: left;
+  padding: 0 15px;
+  gap: 16px;
+}
+.preset:hover {
+  border-color: var(--lime);
+}
+.preset b,
+.preset small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.preset > div {
+  min-width: 0;
+}
+.preset small {
+  margin-top: 3px;
+  color: var(--dim);
+}
+.preset > i:last-child {
+  margin-left: auto;
+  color: var(--lime);
+}
+.launcher {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+.launcher p {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+:root[data-theme="ice"] {
+  --lime: #6fe1ff;
+  --bg: #09111a;
+  --line: #293d55;
+  --dim: #a5b9d2;
+  --fill: #132236;
+}
+:root[data-theme="rose"] {
+  --lime: #ff9dd0;
+  --bg: #160e19;
+  --line: #4a334c;
+  --dim: #ccafc9;
+  --fill: #2a1b2f;
+}
+:root[data-theme="amber"] {
+  --lime: #ffc665;
+  --bg: #161513;
+  --line: #433d32;
+  --dim: #c6bdac;
+  --fill: #2a2621;
+}
+:root:not([data-theme="lime"]) :is(#stage, header, dialog, #fit-note, #bar) {
+  background-color: var(--bg);
+}
+:root:not([data-theme="lime"])
+  :is(.zone, #patterns button.active, .designing #design) {
+  background: var(--fill);
+}
+:root:not([data-theme="lime"]) .zone:first-child {
+  background: color-mix(in srgb, var(--lime) 12%, var(--bg));
+}
+body.smallbar #bar {
+  gap: 0;
+}
+.smallbar #bar button {
+  padding: 0 5px;
+}
+.stream #current {
+  letter-spacing: 1px;
+}

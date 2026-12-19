@@ -12,7 +12,11 @@ const { chromium } = require("playwright"),
     page.on("pageerror", console.error);
     page.on("console", (m) => console.log(m.text()));
     await page.addInitScript(() => {
-      window.setInterval = (fn) => {
+      window.setInterval = (fn, delay) => {
+        if (delay === 5000) {
+          window.poll = fn;
+          return;
+        }
         window.tick = fn;
       };
       window.__TAURI__ = {
@@ -23,6 +27,17 @@ const { chromium } = require("playwright"),
         },
         core: {
           invoke: async (name, args) => {
+            if (name === "privacy") window.protectedBar = args.enabled;
+            if (name === "community") return [];
+            if (name === "update") return "Up to date.";
+            if (name === "launchers")
+              return { "Radio.exe": "C:/Apps/Radio.exe" };
+            if (name === "pick_launcher") return "Radio.exe";
+            if (name === "export_layout") {
+              window.exported = args.layout;
+              return true;
+            }
+            if (name === "parse_layout") return JSON.parse(args.text).layout;
             if (name === "integration") return { tray: true, warnings: [] };
             if (name === "undo_arrangement") window.undone = true;
             const login = location.search.includes("login");
@@ -71,7 +86,7 @@ const { chromium } = require("playwright"),
                 full_display: true,
               };
             if (name === "displays")
-              return [true, false].map((primary, i) => ({
+              return (window.screens || [true, false]).map((primary, i) => ({
                 primary,
                 id: String(i),
                 width: 1920,
@@ -89,7 +104,8 @@ const { chromium } = require("playwright"),
               }
               return window.enabled ?? false;
             }
-            if (name === "running") return ["MusicBee.exe", "My player"];
+            if (name === "running")
+              return ["MusicBee.exe", "My player", "deadlock.exe"];
             if (name === "logs") return ["errors.log", ""];
             if (name === "report") window.reported = args.message;
             if (name === "apply" && window.fail)
@@ -124,6 +140,11 @@ const { chromium } = require("playwright"),
                 throw Error("Expected hotbar before login restore");
               if (location.search.includes("failure"))
                 throw Error("Player unavailable");
+              (window.batches ??= []).push(args.batch);
+              (window.moves ??= []).push([
+                args.settings.display,
+                args.settings.active,
+              ]);
               window.applied = args.settings.active;
               return [];
             }
@@ -381,6 +402,81 @@ const { chromium } = require("playwright"),
         custom.frames[0].y > 0,
     );
     assert.equal(custom.apps[0], "vesktop");
+    await page.goto("http://sideye.test/index.html");
+    await page.waitForSelector(".zone");
+    await page.click("#studio");
+    await page.click("text=Appearance");
+    await page.selectOption('[aria-label="Theme"]', "ice");
+    await page.selectOption('[aria-label="Hotbar position"]', "right");
+    await page.check("text=Compact hotbar");
+    await page.check("text=Streaming mode");
+    await page.click("text=Save appearance");
+    await page.waitForFunction(() => window.protectedBar === true);
+    assert.equal(await page.getAttribute("html", "data-theme"), "ice");
+    await page.click("#studio");
+    await page.click("text=Launchers");
+    await page.waitForSelector("text=Radio.exe");
+    await page.click("text=Games");
+    await page.waitForSelector("text=Deadlock · Running");
+    await shot("companions");
+    await page.click("text=Updates");
+    await page.click("text=Check now");
+    await page.waitForSelector("text=Up to date.");
+    await page.click("#dismiss");
+    await page.click("#library");
+    await page.click("text=Browse GitHub");
+    await page.waitForSelector("text=No shared presets yet");
+    await shot("gallery");
+    await page.click("text=Export current");
+    await page.waitForFunction(() => window.exported);
+    const json = await page.evaluate(() =>
+      JSON.stringify({
+        sideye: 1,
+        layout: { ...window.exported, name: "Imported" },
+      }),
+    );
+    await page.locator("input[type=file]").setInputFiles({
+      name: "share.json",
+      mimeType: "application/json",
+      buffer: Buffer.from(json),
+    });
+    await page.click(".preset:has-text('Imported')");
+    assert.equal(
+      await page.innerText("#tabs .active button:first-child"),
+      "Imported",
+    );
+    await page.click("#apps .app");
+    await page.click("text=Choose executable");
+    await page.click("#save");
+    await page.waitForFunction(
+      () => window.saved.profiles.at(-1).apps[0].process === "Radio.exe",
+    );
+    await page.evaluate(async () => {
+      window.screens = [true, false, false];
+      await window.poll();
+    });
+    await page.click("#studio");
+    await page.selectOption('[aria-label="Display 2 layout"]', "0");
+    await page.selectOption('[aria-label="Display 3 layout"]', "2");
+    await page.check("text=Restore on reconnect");
+    await shot("displays");
+    await page.click("text=Apply all");
+    await page.waitForFunction(() => window.moves?.length === 2);
+    assert.deepEqual(await page.evaluate(() => window.moves), [
+      ["2", 2],
+      ["1", 0],
+    ]);
+    await page.evaluate(async () => {
+      window.screens = [true, false];
+      await window.poll();
+      window.screens = [true, false, false];
+      await window.poll();
+    });
+    assert.deepEqual(await page.evaluate(() => window.moves.at(-1)), ["2", 2]);
+    assert.equal(await page.evaluate(() => window.moves.length), 3);
+    const batches = await page.evaluate(() => window.batches);
+    assert.equal(batches[0], batches[1]);
+    assert.notEqual(batches[1], batches[2]);
     console.log("UI passed");
   } finally {
     await browser.close();

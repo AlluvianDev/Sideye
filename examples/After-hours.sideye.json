@@ -1,0 +1,15 @@
+{
+  "sideye": 1,
+  "layout": {
+    "name": "After hours",
+    "pattern": "custom",
+    "apps": ["youtube", "vesktop", "spotify"],
+    "frames": [
+      { "x": 0, "y": 0, "w": 500000, "h": 1000000 },
+      { "x": 500000, "y": 0, "w": 500000, "h": 500000 },
+      { "x": 500000, "y": 500000, "w": 500000, "h": 500000 }
+    ],
+    "split": 50,
+    "gap": 0
+  }
+}

@@ -276,6 +276,8 @@ async function mode(bar, peek = false) {
       id: d.id,
       bar,
       peek,
+      position: settings.preferences.position,
+      small: !!settings.preferences.compact_bar,
       tabs: $("shared").childElementCount,
     });
     compact = bar;
@@ -348,6 +350,7 @@ function nameDialog(create) {
                   const last = settings.last_applied;
                   if (last === settings.active) settings.last_applied = null;
                   else if (last > settings.active) settings.last_applied--;
+                  studio.remove(settings.active);
                   settings.profiles.splice(settings.active, 1);
                   settings.active = 0;
                   change();
@@ -478,7 +481,7 @@ $("capture").onclick = async () => {
 };
 function render() {
   const p = profile();
-  $("current").textContent = p.name;
+  $("current").textContent = studio.caption();
   $("options").classList.toggle("linked", Boolean(p.game));
   $("options").title = p.game
     ? "Linked to " + p.game
@@ -589,6 +592,11 @@ function choose(i) {
     );
   };
   grid.append(...Object.keys(catalog).map(choice));
+  invoke("launchers").then((paths) =>
+    grid.append(
+      ...Object.keys(paths ?? {}).map((process) => choice({ process })),
+    ),
+  );
   const find = btn(
     "Choose a running app",
     async () => {
@@ -608,6 +616,15 @@ function choose(i) {
   modal(
     "App for zone " + num(i),
     grid,
+    btn(
+      "Choose executable",
+      async () => {
+        const process = await invoke("pick_launcher");
+        if (process) choice({ process }).click();
+      },
+      "secondary",
+      "plus",
+    ),
     find,
     list,
     el(
@@ -859,7 +876,7 @@ async function save() {
   status("Layout saved");
 }
 $("save").onclick = save;
-async function apply(automatic = false, login = false) {
+async function apply(automatic = false, login = false, batch = null) {
   if (busy) return;
   busy = true;
   $("editor").inert = $("bar").inert = true;
@@ -871,9 +888,10 @@ async function apply(automatic = false, login = false) {
 
     status("Arranging windows…");
     $("current").textContent = "Applying…";
-    const indices = (await invoke("apply", { settings, login })) || [];
+    const indices = (await invoke("apply", { settings, login, batch })) || [];
     if (!automatic) {
       gameState.paused = false;
+      studio.remember();
       settings.last_applied = settings.active;
       await save();
       if (!gameState.active) gameState.lastManual = profile();
@@ -920,13 +938,13 @@ async function apply(automatic = false, login = false) {
     }
   } finally {
     $("editor").inert = $("bar").inert = false;
-    $("current").textContent = profile().name;
+    $("current").textContent = studio.caption();
     $("run").disabled = false;
     busy = false;
   }
 }
 $("apply").onclick = $("run").onclick = () => apply();
-async function refresh(login = false) {
+async function refresh(login = false, bar = login) {
   monitors = await invoke("displays");
   const previous = settings.display;
   if (login) {
@@ -951,7 +969,7 @@ async function refresh(login = false) {
     ),
   );
   $("display").value = settings.display;
-  await mode(login);
+  await mode(bar);
   render();
   if (previous && previous !== settings.display)
     status("Display changed. Check target.");
@@ -959,6 +977,7 @@ async function refresh(login = false) {
 }
 $("display").onchange = async () => {
   settings.display = $("display").value;
+  studio.selectDisplay();
   change();
   await mode(false);
   render();
@@ -968,6 +987,7 @@ async function start() {
   try {
     await window.__TAURI__.event.listen("desktop-action", desktopAction);
     settings = await invoke("load");
+    studio.initialize();
     const login = Boolean(await invoke("at_login"));
     const target = settings.display;
     if (login) settings.active = settings.last_applied ?? settings.active;
@@ -975,11 +995,18 @@ async function start() {
     if (login) {
       await win.show();
       try {
-        if (!target || target !== settings.display || monitor().primary)
-          throw Error(
-            "Select a connected secondary display and apply a layout before startup restore.",
-          );
-        await apply(true, true);
+        if (
+          settings.preferences.reconnect &&
+          monitors.some((m) => !m.primary && studio.link(m) != null)
+        ) {
+          await studio.restore(monitors);
+        } else {
+          if (!target || target !== settings.display || monitor().primary)
+            throw Error(
+              "Select a connected secondary display and apply a layout before startup restore.",
+            );
+          await apply(true, true);
+        }
         gameState.lastManual = profile();
       } catch (e) {
         const message = "Startup restore paused. " + String(e);
@@ -997,6 +1024,7 @@ async function start() {
     if (integration.warnings.length)
       status("Desktop controls unavailable · See Shortcuts");
     await updateStartup();
+    await studio.ready(login);
     setInterval(checkGame, 4000);
   } catch (e) {
     if (!settings) {
@@ -1018,7 +1046,7 @@ function sharedButtons(indices) {
     ...indices.map((i, index) => {
       const [name] = info(profile().apps[i]);
       const button = btn(
-        name,
+        settings.preferences.streaming ? num(i) : name,
         async () => {
           if (busy) return;
           busy = true;
@@ -1032,7 +1060,9 @@ function sharedButtons(indices) {
         },
         index === 0 ? "selected" : "",
       );
-      button.title = "Show " + name + " in the shared pane";
+      button.title = settings.preferences.streaming
+        ? "Switch pane"
+        : "Show " + name + " in the shared pane";
       return button;
     }),
   );
@@ -1045,6 +1075,7 @@ const available = () =>
   !dirty &&
   settings &&
   monitors.length > 1 &&
+  !monitor()?.primary &&
   settings.profiles.some((p) => p.game) &&
   !gameState.paused;
 async function checkGame() {
@@ -1208,5 +1239,6 @@ function setupGame() {
 }
 $("options").onclick = setupGame;
 
+studio.init();
 design.init();
 start();
