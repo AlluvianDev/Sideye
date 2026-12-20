@@ -143,10 +143,7 @@ $("keys").onclick = () => {
     "Global shortcuts",
     ...rows.map(([label, key]) => {
       const row = el("div", "keyrow");
-      row.append(
-        el("span", "", label),
-        el("kbd", "", "Ctrl + Alt + Shift + " + key),
-      );
+      row.append(el("span", "", label), el("kbd", "", "Ctrl + Alt + " + key));
       return row;
     }),
     el(
@@ -163,6 +160,7 @@ async function undo() {
   $("editor").inert = $("bar").inert = true;
   try {
     await invoke("undo_arrangement");
+    $("undo").hidden = true;
     $("shared").replaceChildren();
     $("overlap").hidden = true;
     if (compact) await mode(true);
@@ -174,16 +172,18 @@ async function undo() {
 }
 $("undo").onclick = undo;
 async function desktopAction({ payload: id }) {
-  if (!settings || busy || dialog.open) return;
+  if (!settings || busy) return;
+  if (id === "quit" && dialog.open) close();
+  if (dialog.open) return;
   if (design.active()) {
     if (id === "undo") $("backStep").click();
     if (id === "quit") {
       design.finish(true);
-      document.querySelector(".quit").click();
+      quitSideye();
     }
     return;
   }
-  if (id === "quit") return document.querySelector(".quit").click();
+  if (id === "quit") return quitSideye();
   if (id === "editor" || id === "hotbar") return mode(id === "hotbar");
   if (id === "undo") return undo();
   if (!["previous", "next", "apply"].includes(id)) return;
@@ -203,27 +203,30 @@ async function desktopAction({ payload: id }) {
   }
 }
 
-document.querySelectorAll(".quit").forEach(
-  (b) =>
-    (b.onclick = async () => {
-      if (!dirty) return win.close();
-      if (compact) await mode(false);
-      modal(
-        "Save changes before quitting?",
-        actions(
-          btn("Discard", () => win.close(), "secondary"),
-          btn(
-            "Save and quit",
-            async () => {
-              await save();
-              await win.close();
-            },
-            "primary",
-          ),
-        ),
-      );
-    }),
-);
+async function quitSideye() {
+  const exit = () => invoke("quit_app");
+  if (!dirty) return exit();
+  if (compact) await mode(false);
+  modal(
+    "Save changes before quitting?",
+    actions(
+      btn("Discard", exit, "secondary"),
+      btn(
+        "Save and quit",
+        async () => {
+          await save();
+          await exit();
+        },
+        "primary",
+      ),
+    ),
+  );
+}
+document
+  .querySelectorAll(".quit")
+  .forEach(
+    (b) => (b.onclick = () => (integration.tray ? win.close() : quitSideye())),
+  );
 function actions(...buttons) {
   const row = el("div", "actions");
   row.append(...buttons);
@@ -384,11 +387,15 @@ $("capture").onclick = async () => {
     );
   const id = settings.display;
   const full = settings.full_display;
-  const area = full ? monitor().bounds : monitor().safe_area;
+  const area = sizing.area();
   $("capture").disabled = true;
   let p;
   try {
-    p = await invoke("snapshot", { id, full });
+    p = await invoke("snapshot", {
+      id,
+      full,
+      hideTaskbar: !!settings.preferences.hide_taskbar,
+    });
   } finally {
     $("capture").disabled = false;
   }
@@ -561,7 +568,12 @@ function render() {
   $("handle").hidden = single;
 
   preview();
+  void sizing.read();
 }
+$("fitSizes").onclick = () => {
+  if (design.active()) design.mark();
+  sizing.fit();
+};
 $("swap").onclick = () => {
   const a = profile().apps;
   a.push(a.shift());
@@ -660,7 +672,7 @@ function preview(advice = null) {
   $("pixels").textContent = p.gap + " px";
   // Mirror the integer cuts in layout.rs. Leftover pixels go to the last zone.
   const gap = Math.round(p.gap * d.scale);
-  const { w: W, h: H } = settings.full_display ? d.bounds : d.safe_area;
+  const { w: W, h: H } = sizing.area();
   $("size").textContent = W + " × " + H;
   $("size").title =
     "Monitor " +
@@ -808,6 +820,7 @@ function preview(advice = null) {
     }),
   );
   if (design.active()) design.update();
+  sizing.paint();
   const grip = $("handle");
   grip.hidden = single || shared.length === cells.length;
   grip.style.left = (row ? w / 2 : cells[0][2] + g / 2) + "px";
@@ -886,6 +899,7 @@ async function apply(automatic = false, login = false, batch = null) {
     if (!monitor())
       throw Error("Display disconnected. Refresh the display list.");
 
+    await sizing.verify();
     status("Arranging windows…");
     $("current").textContent = "Applying…";
     const indices = (await invoke("apply", { settings, login, batch })) || [];
@@ -896,6 +910,7 @@ async function apply(automatic = false, login = false, batch = null) {
       await save();
       if (!gameState.active) gameState.lastManual = profile();
     }
+    $("undo").hidden = false;
     sharedButtons(indices);
     status(
       indices.length
@@ -947,14 +962,26 @@ $("apply").onclick = $("run").onclick = () => apply();
 async function refresh(login = false, bar = login) {
   monitors = await invoke("displays");
   const previous = settings.display;
+  if (login && previous && !monitor()) {
+    const same = monitors.find(
+      (m) => !m.primary && m.id.split("@")[0] === previous.split("@")[0],
+    );
+    if (same) settings.display = same.id;
+  }
   if (login) {
     for (
       let i = 0;
-      i < 15 && (previous ? !monitor() : !monitors.some((m) => !m.primary));
+      i < 45 && (previous ? !monitor() : !monitors.some((m) => !m.primary));
       i++
     ) {
       await new Promise((resolve) => setTimeout(resolve, 1000));
       monitors = await invoke("displays");
+      if (previous && !monitor()) {
+        const same = monitors.find(
+          (m) => !m.primary && m.id.split("@")[0] === previous.split("@")[0],
+        );
+        if (same) settings.display = same.id;
+      }
     }
   }
   if (!monitor())
@@ -1001,7 +1028,11 @@ async function start() {
         ) {
           await studio.restore(monitors);
         } else {
-          if (!target || target !== settings.display || monitor().primary)
+          if (
+            !target ||
+            target.split("@")[0] !== settings.display.split("@")[0] ||
+            monitor().primary
+          )
             throw Error(
               "Select a connected secondary display and apply a layout before startup restore.",
             );
@@ -1016,7 +1047,9 @@ async function start() {
         warning.setAttribute("aria-label", message);
         warning.onclick = () => issue(message);
         gameState.paused =
-          !target || target !== settings.display || monitor().primary;
+          !target ||
+          target.split("@")[0] !== settings.display.split("@")[0] ||
+          monitor().primary;
         await invoke("report", { message });
       }
     }

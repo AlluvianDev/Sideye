@@ -102,7 +102,7 @@ const design = (() => {
       width: pct(r.w),
       height: pct(r.h),
     });
-    const area = settings.full_display ? monitor().bounds : monitor().safe_area;
+    const area = sizing.area();
     const dims =
       Math.round((r.w * area.w) / unit) +
       " × " +
@@ -113,12 +113,16 @@ const design = (() => {
       num(selected) +
       " · " +
       dims +
-      " · Drag to move or resize a corner";
+      (sizing.note(selected)
+        ? " · " + sizing.note(selected)
+        : " · Drag to move or resize a corner");
+    sizing.paint();
   }
   function move(r, dx, dy, corner, free) {
-    const area = settings.full_display ? monitor().bounds : monitor().safe_area;
-    const mw = Math.ceil((100 * unit) / area.w),
-      mh = Math.ceil((80 * unit) / area.h);
+    const area = sizing.area();
+    const min = sizing.floor(selected);
+    const mw = Math.ceil((Math.max(80, min.w) * unit) / area.w),
+      mh = Math.ceil((Math.max(60, min.h) * unit) / area.h);
     let x = r.x,
       y = r.y,
       right = x + r.w,
@@ -290,5 +294,5 @@ const design = (() => {
       }
     });
   }
-  return { init, active, row, zone, update, finish };
+  return { init, active, row, zone, update, finish, mark };
 })();

@@ -6,6 +6,11 @@ const studio = (() => {
     ice: "Midnight · Ice",
     rose: "Plum · Rose",
     amber: "Graphite · Amber",
+    mint: "Forest · Mint",
+    iris: "Dusk · Iris",
+    cherry: "Carbon · Cherry",
+    ocean: "Deep sea · Aqua",
+    sunset: "Aubergine · Coral",
   };
   const positions = {
     left: "Top left",
@@ -334,6 +339,10 @@ const studio = (() => {
     const p = prefs();
     const theme = list("Theme", themes, p.theme),
       position = list("Hotbar position", positions, p.position);
+    const taskbar = check(
+      "Hide Windows taskbar on the secondary display",
+      p.hide_taskbar,
+    );
     const small = check("Compact hotbar", p.compact_bar),
       stream = check("Streaming mode", p.streaming);
     return [
@@ -342,6 +351,16 @@ const studio = (() => {
       el("h3", "", "Hotbar position"),
       position,
       small,
+      ...(integration.windows
+        ? [
+            taskbar,
+            el(
+              "p",
+              "",
+              "Applies with your layout. Undo, Close to tray or Quit restores the Windows taskbar.",
+            ),
+          ]
+        : []),
       stream,
       el(
         "p",
@@ -355,8 +374,12 @@ const studio = (() => {
             theme: theme.value,
             position: position.value,
             compact_bar: small.firstChild.checked,
+            hide_taskbar:
+              (integration.windows && taskbar.firstChild.checked) || false,
             streaming: stream.firstChild.checked,
           });
+          if (!p.hide_taskbar && integration.windows)
+            await invoke("restore_taskbars");
           await save();
           style(p);
           await protect(p.streaming);

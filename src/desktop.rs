@@ -3,7 +3,8 @@ use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
 
 #[derive(Default, Clone, serde::Serialize)]
 pub struct Integration {
-    tray: bool,
+    pub tray: bool,
+    windows: bool,
     warnings: Vec<String>,
 }
 
@@ -12,7 +13,11 @@ pub fn integration(state: tauri::State<'_, Integration>) -> Integration {
     state.inner().clone()
 }
 
-fn action(app: &AppHandle, id: &str) {
+pub fn action(app: &AppHandle, id: &str) {
+    if id == "taskbar" {
+        let _ = app.state::<crate::taskbar::Taskbars>().restore();
+        return;
+    }
     if let Some(w) = app.get_webview_window("main") {
         if matches!(id, "editor" | "hotbar" | "quit") {
             let _ = w.unminimize();
@@ -24,7 +29,10 @@ fn action(app: &AppHandle, id: &str) {
 }
 
 pub fn setup(app: &AppHandle) {
-    let mut state = Integration::default();
+    let mut state = Integration {
+        windows: cfg!(windows),
+        ..Default::default()
+    };
     for (key, id) in [
         ("E", "editor"),
         ("H", "hotbar"),
@@ -33,7 +41,7 @@ pub fn setup(app: &AppHandle) {
         ("Enter", "apply"),
         ("Z", "undo"),
     ] {
-        let key = format!("Ctrl+Alt+Shift+{key}");
+        let key = format!("Ctrl+Alt+{key}");
         if let Err(e) = app
             .global_shortcut()
             .on_shortcut(key.as_str(), move |app, _, event| {
@@ -65,6 +73,7 @@ fn tray(app: &AppHandle) -> Result<(), String> {
         .text("next", "Apply next layout")
         .text("apply", "Apply selected layout")
         .text("undo", "Undo arrangement")
+        .text("taskbar", "Restore Windows taskbars")
         .separator()
         .text("quit", "Quit Sideye")
         .build()
@@ -81,4 +90,22 @@ fn tray(app: &AppHandle) -> Result<(), String> {
         .build(app)
         .map_err(crate::error)?;
     Ok(())
+}
+
+pub fn closed(app: &AppHandle) {
+    use tauri_plugin_notification::NotificationExt;
+    if let Some(window) = app.get_webview_window("main") {
+        if window.hide().is_err() {
+            return;
+        }
+        let _ = app.state::<crate::taskbar::Taskbars>().restore();
+        if let Err(e)=app.notification().builder().title("Sideye is still running").body("Use the system tray or Ctrl + Alt + E to reopen. Choose Quit Sideye in the tray to exit.").show(){
+ let _=app.state::<crate::Store>().log(&format!("Tray notification: {e}"));
+ }
+    }
+}
+#[tauri::command]
+pub fn quit_app(app: AppHandle) {
+    let _ = app.state::<crate::taskbar::Taskbars>().restore();
+    app.exit(0);
 }

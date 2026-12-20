@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>Sideye</title>
     <link rel="stylesheet" href="style.css" />
+    <script defer src="sizing.js"></script>
     <script defer src="designer.js"></script>
     <script defer src="studio.js"></script>
     <script defer src="app.js"></script>
@@ -48,7 +49,7 @@
           data-icon="shrink"
         ></button>
         <button title="Minimize to tray" id="min" data-icon="minus"></button>
-        <button class="quit" title="Quit Sideye" data-icon="x"></button>
+        <button class="quit" title="Close to tray" data-icon="x"></button>
       </header>
       <nav>
         <div id="tabs"></div>
@@ -92,8 +93,7 @@
             </div>
           </div>
           <div id="tools" class="row" hidden>
-            <button id="addZone" data-icon="plus">Add</button
-            ><button id="removeZone" data-icon="minus">Remove</button>
+            <button id="removeZone" data-icon="minus">Remove</button>
             <button id="backStep" data-icon="undo-2" title="Undo edit"></button>
             <button id="discardDesign">Cancel</button
             ><button id="finishDesign" class="primary">Done</button>
@@ -122,6 +122,10 @@
             </button>
           </div>
           <div id="apps"></div>
+          <button id="addZone" class="primary" data-icon="plus">Add app</button>
+          <button id="fitSizes" class="secondary" data-icon="expand" hidden>
+            Fit sizes
+          </button>
           <div class="row gap">
             <label for="gap">App gap</label
             ><input id="gap" type="range" min="0" max="32" /><output
@@ -134,7 +138,12 @@
         </aside>
       </main>
       <footer>
-        <button id="undo" data-icon="undo-2" title="Undo last arrangement">
+        <button
+          hidden
+          id="undo"
+          data-icon="undo-2"
+          title="Undo last arrangement"
+        >
           Undo
         </button>
         <button id="keys">Shortcuts</button>
@@ -173,7 +182,7 @@
         title="Window visibility details"
       ></button>
       <button id="edit" data-icon="settings-2" title="Edit layout"></button>
-      <button class="quit" data-icon="x" title="Quit Sideye"></button>
+      <button class="quit" data-icon="x" title="Close to tray"></button>
     </div>
     <dialog id="dialog">
       <div class="row">

@@ -1117,3 +1117,91 @@ body.smallbar #bar {
 .stream #current {
   letter-spacing: 1px;
 }
+
+#addZone {
+  display: none;
+}
+.designing #addZone {
+  display: flex;
+  width: 100%;
+  height: 40px;
+  flex-shrink: 0;
+  font-weight: 600;
+  justify-content: flex-start;
+  padding-left: 14px;
+  margin-top: 0;
+}
+.designing #apps {
+  margin-bottom: 7px;
+  max-height: 182px;
+}
+.designing aside .gap,
+.designing aside .launch,
+.designing aside #swap {
+  display: none;
+}
+#fitSizes {
+  margin-top: 6px;
+  color: var(--lime);
+  height: 34px;
+}
+#fitSizes[hidden],
+#undo[hidden] {
+  display: none;
+}
+.limit {
+  font-size: 10px;
+  color: var(--dim);
+  white-space: nowrap;
+  margin-left: auto;
+}
+.app .limit + i {
+  margin-left: 0;
+}
+.app.under {
+  border-color: #ffa460;
+}
+.app.under .limit {
+  color: #ffa460;
+}
+#apps .app {
+  gap: 7px;
+}
+#apps .app span {
+  min-width: 0;
+}
+:root[data-theme="mint"] {
+  --lime: #87f6af;
+  --bg: #081713;
+  --line: #315444;
+  --fill: #133225;
+  --dim: #a4ceb7;
+}
+:root[data-theme="iris"] {
+  --lime: #c2a3ff;
+  --bg: #120e21;
+  --line: #423765;
+  --fill: #262040;
+  --dim: #c3b5da;
+}
+:root[data-theme="cherry"] {
+  --lime: #ff617c;
+  --bg: #130d10;
+  --line: #56303b;
+  --fill: #331721;
+  --dim: #d6acb6;
+}
+:root[data-theme="ocean"] {
+  --lime: #35efea;
+  --bg: #00191e;
+  --line: #20515d;
+  --fill: #04333b;
+  --dim: #98c2c6;
+}
+:root[data-theme="sunset"] {
+  --lime: #ff9679;
+  --bg: #24101c;
+  --line: #754041;
+  --fill: #412030;
+  --dim: #e4b7ae;
+}

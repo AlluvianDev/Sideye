@@ -51,6 +51,7 @@ pub struct Preferences {
     pub theme: String,
     pub position: String,
     pub compact_bar: bool,
+    pub hide_taskbar: bool,
 }
 impl Default for Settings {
     fn default() -> Self {

@@ -6,6 +6,8 @@ mod desktop;
 mod fit;
 mod games;
 mod library;
+mod limits;
+mod taskbar;
 mod undo;
 mod updates;
 type PendingRaise = std::sync::Mutex<Option<Vec<apps::Window>>>;
@@ -53,12 +55,19 @@ struct Display {
     height: u32,
     area: Rect,
     safe_area: Rect,
+    bar_area: Rect,
     bounds: Rect,
     scale: f64,
 }
 impl Display {
-    fn layout_area(&self, full: bool) -> Rect {
-        if full { self.bounds } else { self.safe_area }
+    fn layout_area(&self, settings: &Settings) -> Rect {
+        if settings.full_display {
+            self.bounds
+        } else if cfg!(windows) && settings.preferences.hide_taskbar && !self.primary {
+            self.bar_area
+        } else {
+            self.safe_area
+        }
     }
 }
 fn error(e: impl std::fmt::Display) -> String {
@@ -96,6 +105,15 @@ fn displays(window: WebviewWindow) -> Result<Vec<Display>, String> {
             },
             area,
             safe_area: below_hotbar(area, m.scale_factor()),
+            bar_area: below_hotbar(
+                Rect {
+                    x: m.position().x,
+                    y: m.position().y,
+                    w: m.size().width as i32,
+                    h: m.size().height as i32,
+                },
+                m.scale_factor(),
+            ),
             scale: m.scale_factor(),
         });
     }
@@ -210,9 +228,11 @@ async fn inspect(
         &window,
         settings.display.as_deref().ok_or("Select a display.")?,
     )?;
+    let dir = window.state::<Store>().0.clone();
     tauri::async_runtime::spawn_blocking(move || {
         let p = &settings.profiles[settings.active];
-        let r = layout::zones(d.layout_area(settings.full_display), d.scale, p)?;
+        let mut r = layout::zones(d.layout_area(&settings), d.scale, p)?;
+        limits::fit_sidebar(&dir, p, &mut r, d.scale)?;
         apps::inspect(p, &r, settings.browser, d.scale).map(Some)
     })
     .await
@@ -262,7 +282,8 @@ async fn apply(
         return Err("Startup restore requires a secondary display.".into());
     }
     let p = settings.profiles[settings.active].clone();
-    let mut rects = layout::zones(d.layout_area(settings.full_display), d.scale, &p)?;
+    let mut rects = layout::zones(d.layout_area(&settings), d.scale, &p)?;
+    limits::fit_sidebar(&window.state::<Store>().0, &p, &mut rects, d.scale)?;
     if cfg!(target_os = "macos") {
         // Accessibility uses points, Tauri exposes physical work-area coordinates.
         let point = |px: i32| (px as f64 / d.scale).round() as i32;
@@ -275,6 +296,8 @@ async fn apply(
             }
         }
     }
+    #[cfg(windows)]
+    let dir = window.state::<Store>().0.clone();
     let paths = library::read_paths(&window.state::<Store>())?;
     let history = window.state::<undo::History>().inner().clone();
     let (shared, windows) = tauri::async_runtime::spawn_blocking(move || {
@@ -286,6 +309,8 @@ async fn apply(
             d.scale,
             login,
             apps::Context {
+                #[cfg(windows)]
+                dir,
                 history,
                 paths,
                 batch,
@@ -294,6 +319,9 @@ async fn apply(
     })
     .await
     .map_err(error)??;
+    window
+        .state::<taskbar::Taskbars>()
+        .apply(d.bounds, settings.preferences.hide_taskbar && !d.primary)?;
     let indexes = shared.iter().map(|(idx, _, _)| *idx).collect();
     *tabs.lock().map_err(error)? = shared;
     *pending.lock().map_err(error)? = Some(windows);
@@ -331,6 +359,8 @@ fn startup(
     let actual = manager
         .is_enabled()
         .map_err(|e| format!("Could not read startup settings: {e}"))?;
+    #[cfg(windows)]
+    let actual = actual && registered_executable()?;
     if enabled.is_some_and(|value| value != actual) {
         return Err(
             "The operating system did not apply the startup setting. Check your login items."
@@ -338,6 +368,33 @@ fn startup(
         );
     }
     Ok(actual)
+}
+#[cfg(windows)]
+fn registered_executable() -> Result<bool, String> {
+    let run = windows_registry::CURRENT_USER
+        .open(r"Software\Microsoft\Windows\CurrentVersion\Run")
+        .map_err(error)?;
+    let Ok(command) = run.get_string("Sideye Preview") else {
+        return Ok(false);
+    };
+    let exe = std::env::current_exe().map_err(error)?;
+    Ok(matches_command(&command, &exe.to_string_lossy()))
+}
+#[cfg(any(test, windows))]
+fn matches_command(command: &str, exe: &str) -> bool {
+    command
+        .trim()
+        .strip_suffix(" --startup")
+        .is_some_and(|path| path.trim_matches('"').eq_ignore_ascii_case(exe))
+}
+#[test]
+fn startup_requires_this_copy_and_login_flag() {
+    assert!(matches_command(
+        r#""C:\My Files\beta.exe" --startup"#,
+        r"C:\My Files\beta.exe"
+    ));
+    assert!(!matches_command("older.exe --startup", "beta.exe"));
+    assert!(!matches_command("beta.exe", "beta.exe"));
 }
 #[tauri::command]
 fn at_login() -> bool {
@@ -349,11 +406,21 @@ async fn snapshot(
     window: WebviewWindow,
     id: String,
     full: bool,
+    hide_taskbar: bool,
 ) -> Result<layout::Profile, String> {
     let d = find(&window, &id)?;
     tauri::async_runtime::spawn_blocking(move || {
         platform::authorize()?;
-        capture::snapshot(d.layout_area(full), platform::frames(d.scale)?)
+        capture::snapshot(
+            if full {
+                d.bounds
+            } else if cfg!(windows) && hide_taskbar && !d.primary {
+                d.bar_area
+            } else {
+                d.safe_area
+            },
+            platform::frames(d.scale)?,
+        )
     })
     .await
     .map_err(error)?
@@ -364,6 +431,7 @@ async fn undo_arrangement(window: WebviewWindow) -> Result<(), String> {
     tauri::async_runtime::spawn_blocking(move || history.restore())
         .await
         .map_err(error)??;
+    window.state::<taskbar::Taskbars>().restore()?;
     window.state::<Tabs>().lock().map_err(error)?.clear();
     Ok(())
 }
@@ -372,8 +440,27 @@ async fn undo_arrangement(window: WebviewWindow) -> Result<(), String> {
 fn privacy(window: WebviewWindow, enabled: bool) -> Result<(), String> {
     window.set_content_protected(enabled).map_err(error)
 }
+#[tauri::command]
+fn restore_taskbars(bars: State<taskbar::Taskbars>) -> Result<(), String> {
+    bars.restore()
+}
 fn main() {
     let result = tauri::Builder::default()
+        .plugin(tauri_plugin_single_instance::init(|app, args, _| {
+            if !args.iter().any(|a| a == "--startup") {
+                desktop::action(app, "editor")
+            }
+        }))
+        .plugin(tauri_plugin_notification::init())
+        .on_window_event(|w, event| {
+            if let tauri::WindowEvent::CloseRequested { api, .. } = event
+                && w.try_state::<desktop::Integration>()
+                    .is_some_and(|s| s.tray)
+            {
+                api.prevent_close();
+                desktop::closed(w.app_handle());
+            }
+        })
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .plugin(
             tauri_plugin_autostart::Builder::new()
@@ -390,6 +477,7 @@ fn main() {
                 old(p);
             }));
             app.manage(undo::History::default());
+            app.manage(taskbar::Taskbars::default());
             app.manage(Tabs::default());
             app.manage(PendingRaise::default());
             app.manage(Store(dir, Default::default()));
@@ -407,6 +495,9 @@ fn main() {
             updates::update,
             privacy,
             desktop::integration,
+            desktop::quit_app,
+            restore_taskbars,
+            limits::app_limits,
             undo_arrangement,
             at_login,
             snapshot,

@@ -120,6 +120,13 @@ pub fn frames(_: f64) -> Result<Vec<(Window, Rect)>, String> {
         })
         .collect())
 }
+pub fn visible_size(w: &Window) -> Option<crate::fit::Minimum> {
+    let (_, r) = bounds(window_handle(w).ok()?).ok()?;
+    Some(crate::fit::Minimum {
+        w: r.right - r.left,
+        h: r.bottom - r.top,
+    })
+}
 pub fn minimum(w: &Window, scale: f64) -> crate::fit::Minimum {
     use windows_sys::Win32::UI::HiDpi::GetDpiForWindow;
     let mut hint = MINMAXINFO::default();
@@ -416,7 +423,8 @@ pub fn native(name: &str) -> bool {
             || launch(local.join("Microsoft/WindowsApps/Spotify.exe"), &[]);
     }
     let exe = format!("{name}.exe");
-    launch(local.join("Programs").join(name).join(&exe), &[])
+    launch(local.join(name).join(&exe), &[])
+        || launch(local.join("Programs").join(name).join(&exe), &[])
         || launch(
             local.join(name).join("Update.exe"),
             &["--processStart", &exe],

@@ -1,6 +1,6 @@
 [package]
 name = "sideye"
-version = "1.4.0-beta.1"
+version = "1.4.0-beta.2"
 edition = "2024"
 description = "Second display layout manager"
 build = "build.rs"
@@ -20,8 +20,11 @@ rfd = "0.15"
 semver = "1"
 ring = "0.17"
 reqwest = { version = "0.12", default-features = false, features = ["blocking", "native-tls", "json"] }
+tauri-plugin-notification = "2"
+tauri-plugin-single-instance = "2"
 
 [target.'cfg(windows)'.dependencies]
+windows-registry = "0.6"
 windows-sys = { version = "0.61", features = ["Win32_Foundation","Win32_UI_WindowsAndMessaging","Win32_System_Threading","Win32_Graphics_Dwm","Win32_UI_HiDpi"] }
 
 [profile.release]

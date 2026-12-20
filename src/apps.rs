@@ -40,7 +40,7 @@ impl Target {
         }
         Ok(())
     }
-    fn label(&self) -> &str {
+    pub(crate) fn label(&self) -> &str {
         match self {
             Self::Vesktop => "Vesktop",
             Self::Discord => "Discord",
@@ -186,6 +186,8 @@ pub fn inspect(
 // Resolve all targets before moving any windows. Never reuse one browser window for two zones.
 pub type Shared = Vec<(usize, Window, Rect)>;
 pub struct Context {
+    #[cfg(windows)]
+    pub dir: std::path::PathBuf,
     pub history: crate::undo::History,
     pub paths: crate::library::Paths,
     pub batch: Option<u32>,
@@ -202,6 +204,8 @@ pub fn arrange(
     platform::authorize()?;
     let mut windows = platform::list()?;
     let Context {
+        #[cfg(windows)]
+        dir,
         history,
         paths,
         batch,
@@ -209,7 +213,7 @@ pub fn arrange(
     let since = Instant::now();
     let mut failed = vec![];
     let mut started = HashSet::new();
-    let deadline = Instant::now() + Duration::from_secs(15);
+    let deadline = Instant::now() + Duration::from_secs(if login { 45 } else { 15 });
     let chosen;
     loop {
         let mut used = HashSet::new();
@@ -232,6 +236,14 @@ pub fn arrange(
                         Target::Process(n) if paths.contains_key(n) => {
                             crate::library::start(&paths[n], n)
                         }
+                        #[cfg(windows)]
+                        Target::Process(n) if n.eq_ignore_ascii_case("spotifast.exe") => {
+                            if platform::native("Spotifast") {
+                                Ok(())
+                            } else {
+                                Err("Choose Spotifast.exe under Settings → Launchers.".into())
+                            }
+                        }
                         _ => target.launch(browser, &windows),
                     }
                 {
@@ -252,6 +264,9 @@ pub fn arrange(
         }
         thread::sleep(Duration::from_millis(400));
         windows = platform::list()?;
+    }
+    if login {
+        thread::sleep(Duration::from_millis(1200));
     }
     // Restoring a maximized window or changing DPI can update its minimum.
     // Re-plan once on a rejected resize, after the window has settled.
@@ -288,6 +303,12 @@ pub fn arrange(
             }
         }
         if !failed.is_empty() {
+            #[cfg(windows)]
+            if pass == 1 && matches!(profile.pattern, Pattern::Custom | Pattern::Sidebar) {
+                for (i, w) in chosen.iter().enumerate() {
+                    crate::limits::learn(&dir, &profile.apps[i], scale, w, plan.zones[i]);
+                }
+            }
             if pass == 0 && cfg!(windows) {
                 continue;
             }

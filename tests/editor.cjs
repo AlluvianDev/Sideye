@@ -27,6 +27,15 @@ const { chromium } = require("playwright"),
         },
         core: {
           invoke: async (name, args) => {
+            if (name === "app_limits")
+              return args.apps.map((app) =>
+                app.process === "spotifast.exe"
+                  ? { w: 762, h: 552, measured: true }
+                  : app === "vesktop"
+                    ? { w: 80, h: 60, measured: true }
+                    : null,
+              );
+            if (name === "quit_app") window.quit = true;
             if (name === "privacy") window.protectedBar = args.enabled;
             if (name === "community") return [];
             if (name === "update") return "Up to date.";
@@ -38,7 +47,8 @@ const { chromium } = require("playwright"),
               return true;
             }
             if (name === "parse_layout") return JSON.parse(args.text).layout;
-            if (name === "integration") return { tray: true, warnings: [] };
+            if (name === "integration")
+              return { tray: true, windows: true, warnings: [] };
             if (name === "undo_arrangement") window.undone = true;
             const login = location.search.includes("login");
             if (name === "at_login") return login;
@@ -94,6 +104,7 @@ const { chromium } = require("playwright"),
                 bounds: { x: 2560, y: 365, w: 1920, h: 1080 },
                 scale: 1,
                 area: { w: 1920, h: 1032 },
+                bar_area: { x: 2560, y: 415, w: 1920, h: 1030 },
                 safe_area: { x: 2560, y: 415, w: 1920, h: 982 },
               }));
             if (name === "startup") {
@@ -155,7 +166,9 @@ const { chromium } = require("playwright"),
           getCurrentWindow: () => ({
             hide: () => (window.hiddenToTray = true),
             show: () => {},
-            close() {},
+            close() {
+              window.closeRequested = true;
+            },
           }),
         },
       };
@@ -358,6 +371,11 @@ const { chromium } = require("playwright"),
 
     await page.goto("http://sideye.test/index.html");
     await page.waitForSelector(".zone");
+    await page.click("#editor .quit");
+    assert.equal(await page.evaluate(() => window.closeRequested), true);
+    assert.equal(await page.evaluate(() => window.quit), undefined);
+    await page.evaluate(() => window.action("quit"));
+    assert.equal(await page.evaluate(() => window.quit), true);
     await page.click("#min");
     assert.equal(await page.evaluate(() => window.hiddenToTray), true);
     await page.evaluate(() => window.action("next"));
@@ -366,6 +384,21 @@ const { chromium } = require("playwright"),
     assert.equal(await page.evaluate(() => window.undone), true);
     await page.evaluate(() => window.action("editor"));
     await page.click("#design");
+    await page.waitForSelector("#fitSizes:visible");
+    const listBox = await page.locator("#apps").boundingBox(),
+      addBox = await page.locator("#addZone").boundingBox();
+    assert.ok(addBox.y >= listBox.y + listBox.height - 1 && addBox.width > 250);
+    await shot("add-app");
+    await page.click("#fitSizes");
+    await page.waitForSelector("#fitSizes", { state: "hidden" });
+    assert.equal(
+      await page.locator(".zone small").last().innerText(),
+      "960 × 552",
+    );
+    assert.equal(
+      await page.locator(".zone small").nth(1).innerText(),
+      "960 × 528",
+    );
     await page.click("#addZone");
     assert.equal(await page.locator(".zone").count(), 4);
     await page.click("#backStep");
@@ -406,12 +439,17 @@ const { chromium } = require("playwright"),
     await page.waitForSelector(".zone");
     await page.click("#studio");
     await page.click("text=Appearance");
+    assert.equal(await page.locator('[aria-label="Theme"] option').count(), 9);
+    await page.check("text=Hide Windows taskbar");
     await page.selectOption('[aria-label="Theme"]', "ice");
     await page.selectOption('[aria-label="Hotbar position"]', "right");
     await page.check("text=Compact hotbar");
     await page.check("text=Streaming mode");
     await page.click("text=Save appearance");
     await page.waitForFunction(() => window.protectedBar === true);
+    await page.click("#full");
+    assert.equal(await page.innerText("#size"), "1920 × 1030");
+    await page.click("#save");
     assert.equal(await page.getAttribute("html", "data-theme"), "ice");
     await page.click("#studio");
     await page.click("text=Launchers");

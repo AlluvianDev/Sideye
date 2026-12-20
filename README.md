@@ -1,6 +1,15 @@
-# Sideye 1.4.0-beta.1
+# Sideye 1.4.0-beta.2
 
 **Local preview.** [Open the testing checklist](TESTING.md) and try [the example preset](examples/After-hours.sideye.json). The GitHub release remains 0.9.0. This branch contains unpublished changes. Quit any earlier version before launching this one.
+
+## Beta 2
+
+- Close hides the window. The tray menu can reopen the app, restore secondary Windows taskbars or quit. Opening the executable again reopens the existing instance.
+- Hold Ctrl + Alt with E, H, Left, Right, Enter or Z. The Shortcuts window lists conflicts.
+- Design layout places the highlighted Add app button under Apps. Windows size hints are advisory. Sideye stores per-app and per-DPI observations in `minimums.json`. If a Custom zone is too small for a measured limit, use Fit sizes and check neighboring zones.
+- In Settings → Appearance choose any of nine themes. On Windows you can also hide the secondary taskbar on Apply. This does not change Windows auto-hide. Undo, closing to tray, or quitting restores any bars hidden by Sideye. If Explorer or Sideye crashes you may need to restart Explorer.
+- Launch at startup checks the actual executable and login flag. Keep the executable at the registered path. Re-enable startup after moving or renaming it. Native Windows launch detection includes Spotifast and the local Vesktop installer path.
+- Gallery → Browse GitHub includes [After hours](https://github.com/AlluvianDev/Sideye/issues/1). Community presets use open GitHub issues labeled sideye-layout.
 
 ## Preview features
 
@@ -32,9 +41,9 @@ Choose **Design layout** on a preset or Custom layout. Drag windows to move them
 
 ## Global shortcuts and tray
 
-Minimize sends Sideye to the system tray when available. Use the tray menu to open the editor or hotbar, switch layouts, undo, or quit. Close exits Sideye. Open **Shortcuts** for key conflicts. Save edits before switching layouts globally.
+Minimize sends Sideye to the system tray when available. Use the tray menu to open the editor or hotbar, switch layouts, undo, or quit. Close hides Sideye and sends a tray notification. Choose **Quit Sideye** from the tray to exit. Open **Shortcuts** for key conflicts. Save edits before switching layouts globally.
 
-| Ctrl + Alt + Shift plus | Action |
+| Ctrl + Alt plus | Action |
 | --- | --- |
 | E | Open editor |
 | H | Show hotbar |
@@ -65,7 +74,7 @@ Custom saves relative positions and sizes for up to 12 distinct apps or supporte
 
 **Launch at startup** is off by default. Keep the portable executable in its intended location before enabling this checkbox in the editor header. It changes sign-in registration immediately for the current user through [Tauri's autostart plugin](https://v2.tauri.app/plugin/autostart/). Uncheck it before moving or removing the executable, then enable it again from a new location if needed. At sign-in, Sideye starts in hotbar mode and restores the last successfully applied manual layout. A temporary game switch does not replace it. If no layout has been applied yet, Sideye tries the selected saved layout. Opening the executable manually still opens the editor.
 
-Sideye waits up to 15 seconds for the saved display and up to 15 seconds for apps. It skips automatic sign-in placement if the saved secondary display is unavailable. Click the warning on the hotbar for details. Once your display and apps are ready, choose the correct display and apply again.
+Sideye waits up to 45 seconds for the saved display and up to 45 seconds for apps. It skips automatic sign-in placement if the saved secondary display is unavailable. Click the warning on the hotbar for details. Once your display and apps are ready, choose the correct display and apply again.
 
 **Upgrading from Sidecar?** Disable its startup entry before enabling Sideye to avoid launching both. The preview reads a copy of existing layouts without game links until it saves to its separate folder. Apply a layout once to set your sign-in choice.
 
