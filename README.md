@@ -1,6 +1,6 @@
 # Sideye 1.4.0-beta.2
 
-**Local preview.** [Open the testing checklist](TESTING.md) and try [the example preset](examples/After-hours.sideye.json). The GitHub release remains 0.9.0. This branch contains unpublished changes. Quit any earlier version before launching this one.
+**[Sideye 1.4 Test · Windows x64](https://github.com/AlluvianDev/Sideye/releases/tag/v1.4.0-beta.2)** is a public prerelease. Quit any earlier version before launching it. [Open the testing checklist](TESTING.md) or try [the example preset](examples/After-hours.sideye.json). For the stable build, see [GitHub Releases](https://github.com/AlluvianDev/Sideye/releases/latest).
 
 ## Beta 2
 
@@ -63,7 +63,7 @@ Custom saves relative positions and sizes for up to 12 distinct apps or supporte
 
 ## First run on Windows
 
-1. [Build the preview](#development) or use the local preview executable. Run it as your normal Windows user. This portable x64 development build is unsigned. It requires Microsoft Edge WebView2.
+1. [Download the portable Windows x64 executable](https://github.com/AlluvianDev/Sideye/releases/download/v1.4.0-beta.2/Sideye-1.4.0-beta.2.exe) or [build it yourself](#development). Run it as your normal Windows user. This test build is unsigned and requires Microsoft Edge WebView2.
 2. Check the display selector. The first start selects a non-primary display if available. With only one monitor, the editor shows the primary display and reports that only one is connected. Connecting or rearranging monitors may change their numbers. Use the refresh button after a change.
 3. Start with **Chat + music** for an even split between Vesktop and Spotify. **Game night** opens with YouTube on the left, Vesktop at the top right and a music player at the bottom right. An existing three-app Game night profile with YouTube first keeps its app choices and switches to the 50/50 Sidebar preset on upgrade. Saving or applying persists this change. **Stats** pairs OP.GG with Statlocker.
 4. Click a zone or app row to change it. Choose **Choose a running app** for a different player or helper. This stores its process name, so that app must already be open unless you set up a launcher. Selecting a preset already assigned to another zone swaps the two.
