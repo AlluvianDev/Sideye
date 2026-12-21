@@ -387,9 +387,26 @@ fn startup_requires_this_copy_and_login_flag() {
     assert!(!matches_command("older.exe --startup", "beta.exe"));
     assert!(!matches_command("beta.exe", "beta.exe"));
 }
+struct SafeMode(bool);
+
 #[tauri::command]
-fn at_login() -> bool {
-    std::env::args_os().skip(1).any(|a| a == "--startup")
+fn at_login(safe: State<SafeMode>) -> bool {
+    should_restore(
+        safe.0,
+        std::env::args_os().skip(1).any(|a| a == "--startup"),
+    )
+}
+
+fn should_restore(safe: bool, login: bool) -> bool {
+    login && !safe
+}
+
+#[test]
+fn recovery_never_replays_login() {
+    assert!(should_restore(false, true));
+    assert!(!should_restore(true, true));
+    assert!(!should_restore(true, false));
+    assert!(!should_restore(false, false));
 }
 
 #[tauri::command]
@@ -436,7 +453,17 @@ fn restore_taskbars(bars: State<taskbar::Taskbars>) -> Result<(), String> {
     bars.restore()
 }
 fn main() {
+    let context = tauri::generate_context!();
+    #[cfg(windows)]
+    let (context, safe) = {
+        let mut context = context;
+        let safe = desktop::configure_recovery(&mut context);
+        (context, safe)
+    };
+    #[cfg(not(windows))]
+    let safe = false;
     let result = tauri::Builder::default()
+        .manage(SafeMode(safe))
         .plugin(tauri_plugin_single_instance::init(|app, args, _| {
             if !args.iter().any(|a| a == "--startup") {
                 desktop::action(app, "editor")
@@ -506,7 +533,7 @@ fn main() {
             show_tab,
             inspect
         ])
-        .run(tauri::generate_context!());
+        .run(context);
     if let Err(e) = result {
         eprintln!("Sideye startup error: {e}");
         std::process::exit(1)

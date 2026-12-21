@@ -180,17 +180,11 @@ async function undo() {
 $("undo").onclick = undo;
 async function desktopAction({ payload: id }) {
   if (!settings || busy) return;
-  if (id === "quit" && dialog.open) close();
   if (dialog.open) return;
   if (design.active()) {
     if (id === "undo") $("backStep").click();
-    if (id === "quit") {
-      design.finish(true);
-      quitSideye();
-    }
     return;
   }
-  if (id === "quit") return quitSideye();
   if (id === "editor" || id === "hotbar") return mode(id === "hotbar");
   if (id === "undo") return undo();
   if (!["previous", "next", "apply"].includes(id)) return;

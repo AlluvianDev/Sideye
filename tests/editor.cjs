@@ -58,7 +58,7 @@ const { chromium } = require("playwright"),
                 tray: true,
                 windows: true,
                 warnings: [],
-                version: "1.0.0",
+                version: "1.0.1",
               };
             if (name === "undo_arrangement") window.undone = true;
             const login = location.search.includes("login");
@@ -397,8 +397,6 @@ const { chromium } = require("playwright"),
     await page.click("#editor .quit");
     assert.equal(await page.evaluate(() => window.closeRequested), true);
     assert.equal(await page.evaluate(() => window.quit), undefined);
-    await page.evaluate(() => window.action("quit"));
-    assert.equal(await page.evaluate(() => window.quit), true);
     await page.click("#min");
     assert.equal(await page.evaluate(() => window.hiddenToTray), true);
     await page.evaluate(() => window.action("next"));
@@ -481,7 +479,7 @@ const { chromium } = require("playwright"),
     await page.waitForSelector("text=Deadlock · Running");
     await shot("companions");
     await page.click("text=Updates");
-    await page.waitForSelector("#dialog:has-text('Sideye 1.0.0')");
+    await page.waitForSelector("#dialog:has-text('Sideye 1.0.1')");
     await page.click("text=Check now");
     await page.waitForSelector("text=Up to date.");
     await page.click("#dismiss");

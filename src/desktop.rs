@@ -81,12 +81,35 @@ fn feedback_opens_only_a_versioned_issue_draft() {
 }
 
 pub fn action(app: &AppHandle, id: &str) {
+    // The WebView may never have loaded. Terminal actions must stay native.
+    if id == "quit" {
+        quit_app(app.clone());
+        return;
+    }
+    #[cfg(windows)]
+    if id == "recover" {
+        let store = app.state::<crate::Store>();
+        match request_recovery() {
+            Ok(()) => {
+                let _ = store.log("Restarting Sideye with software rendering.");
+                restore_before_exit(app);
+                app.request_restart();
+            }
+            Err(e) => {
+                let _ = store.log(&format!("Could not start safe mode: {e}"));
+                rfd::MessageDialog::new().set_title("Sideye")
+                    .set_description("Could not restart in safe mode. Quit Sideye and run the EXE with --safe-mode.")
+                    .show();
+            }
+        }
+        return;
+    }
     if id == "taskbar" {
         let _ = app.state::<crate::taskbar::Taskbars>().restore();
         return;
     }
     if let Some(w) = app.get_webview_window("main") {
-        if matches!(id, "editor" | "hotbar" | "quit") {
+        if matches!(id, "editor" | "hotbar") {
             let _ = w.unminimize();
             let _ = w.show();
             let _ = w.set_focus();
@@ -141,7 +164,10 @@ fn tray(app: &AppHandle) -> Result<(), String> {
         .text("next", "Apply next layout")
         .text("apply", "Apply selected layout")
         .text("undo", "Undo arrangement")
-        .text("taskbar", "Restore Windows taskbars")
+        .text("taskbar", "Restore Windows taskbars");
+    #[cfg(windows)]
+    let menu = menu.text("recover", "Restart in safe mode");
+    let menu = menu
         .separator()
         .text("quit", "Quit Sideye")
         .build()
@@ -172,8 +198,41 @@ pub fn closed(app: &AppHandle) {
  }
     }
 }
+fn restore_before_exit(app: &AppHandle) {
+    if let Err(e) = app.state::<crate::taskbar::Taskbars>().restore() {
+        let _ = app.state::<crate::Store>().log(&e);
+    }
+}
+
 #[tauri::command]
 pub fn quit_app(app: AppHandle) {
-    let _ = app.state::<crate::taskbar::Taskbars>().restore();
+    restore_before_exit(&app);
     app.exit(0);
+}
+
+#[cfg(windows)]
+fn recovery_marker() -> std::io::Result<std::path::PathBuf> {
+    let base = std::env::var_os("LOCALAPPDATA").ok_or(std::io::ErrorKind::NotFound)?;
+    Ok(std::path::PathBuf::from(base)
+        .join("app.sideye.layout")
+        .join("safe-restart"))
+}
+
+#[cfg(windows)]
+fn request_recovery() -> std::io::Result<()> {
+    crate::storage::atomic_write(&recovery_marker()?, b"1")
+}
+
+#[cfg(windows)]
+pub fn configure_recovery(context: &mut tauri::Context<tauri::Wry>) -> bool {
+    // Consume the one-shot request before WebView2 starts, even if startup fails.
+    let restart = recovery_marker().and_then(std::fs::remove_file).is_ok();
+    let safe = restart || std::env::args_os().any(|arg| arg == "--safe-mode");
+    if safe {
+        for window in &mut context.config_mut().app.windows {
+            window.additional_browser_args = Some("--disable-gpu".into());
+            window.data_directory = Some("app.sideye.layout/recovery-webview".into());
+        }
+    }
+    safe
 }
