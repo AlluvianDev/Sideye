@@ -511,8 +511,26 @@ dialog .secondary {
   height: 42px;
   padding: 0 18px;
 }
+#feedback {
+  color: var(--lime);
+}
+#keys,
+#feedback,
 #log {
   padding: 0 6px;
+}
+@media (max-width: 800px) {
+  footer {
+    gap: 6px;
+    padding: 0 10px;
+  }
+  footer button {
+    padding: 0 8px;
+    font-size: 12px;
+  }
+  footer button i {
+    display: none;
+  }
 }
 #status {
   margin-right: auto;

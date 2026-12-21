@@ -47,8 +47,19 @@ const { chromium } = require("playwright"),
               return true;
             }
             if (name === "parse_layout") return JSON.parse(args.text).layout;
+            if (name === "open_feedback") {
+              if (window.feedbackBlocked)
+                throw Error("Could not open your browser");
+              window.feedbackDraft = { args: args ?? null };
+              return;
+            }
             if (name === "integration")
-              return { tray: true, windows: true, warnings: [] };
+              return {
+                tray: true,
+                windows: true,
+                warnings: [],
+                version: "1.0.0",
+              };
             if (name === "undo_arrangement") window.undone = true;
             const login = location.search.includes("login");
             if (name === "at_login") return login;
@@ -261,7 +272,19 @@ const { chromium } = require("playwright"),
     await page.setViewportSize({ width: 1040, height: 706 });
     await page.click("#log");
     await page.click("#dismiss");
+    await page.getByRole("button", { name: "Feedback" }).click();
+    assert.deepEqual(await page.evaluate(() => window.feedbackDraft), {
+      args: null,
+    });
     assert.equal(await page.evaluate(() => window.reported), undefined);
+    await page.evaluate(() => {
+      window.feedbackBlocked = true;
+    });
+    await page.click("#feedback");
+    await page.waitForSelector(
+      "#dialog:has-text('Could not open your browser')",
+    );
+    await page.click("#dismiss");
     await page.getByText("Game night", { exact: true }).first().click();
     await page.waitForSelector("#fit-note:has-text('Firefox')");
     const [left, top, bottom] = await page
@@ -458,6 +481,7 @@ const { chromium } = require("playwright"),
     await page.waitForSelector("text=Deadlock · Running");
     await shot("companions");
     await page.click("text=Updates");
+    await page.waitForSelector("#dialog:has-text('Sideye 1.0.0')");
     await page.click("text=Check now");
     await page.waitForSelector("text=Up to date.");
     await page.click("#dismiss");

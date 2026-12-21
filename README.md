@@ -1,8 +1,16 @@
-# Sideye 1.4.0-beta.2
+# Sideye 1.0
 
-**[Sideye 1.4 Test · Windows x64](https://github.com/AlluvianDev/Sideye/releases/tag/v1.4.0-beta.2)** is a public prerelease. Quit any earlier version before launching it. [Open the testing checklist](TESTING.md) or try [the example preset](examples/After-hours.sideye.json). For the stable build, see [GitHub Releases](https://github.com/AlluvianDev/Sideye/releases/latest).
+**Arrange your second monitor once. Get it back every time you sign in.**
 
-## Beta 2
+Put Discord beside Spotify, give YouTube half the screen, or keep your game stats in the corner. Sideye (pronounced “side eye”) remembers where your windows go. Switch setups from a compact hotbar, or let Sideye switch when your game opens.
+
+[Download for Windows x64](https://github.com/AlluvianDev/Sideye/releases/download/v1.0.0/Sideye-windows-x64.exe) · [Release notes](https://github.com/AlluvianDev/Sideye/releases/tag/v1.0.0) · [Feedback](https://github.com/AlluvianDev/Sideye/issues/new) · [Testing checklist](TESTING.md)
+
+![Sideye layout editor showing Vesktop and Spotify in a two-column split](docs/editor.png)
+
+## What's new in 1.0
+
+- Choose **Feedback** beside **Error log** to open a public GitHub issue draft in your browser. The draft includes the Sideye version. You decide what to share and when to submit it. No logs, window details or screenshots are attached.
 
 - Close hides the window. The tray menu can reopen the app, restore secondary Windows taskbars or quit. Opening the executable again reopens the existing instance.
 - Hold Ctrl + Alt with E, H, Left, Right, Enter or Z. The Shortcuts window lists conflicts.
@@ -11,7 +19,7 @@
 - Launch at startup checks the actual executable and login flag. Keep the executable at the registered path. Re-enable startup after moving or renaming it. Native Windows launch detection includes Spotifast and the local Vesktop installer path.
 - Gallery → Browse GitHub includes [After hours](https://github.com/AlluvianDev/Sideye/issues/1). Community presets use open GitHub issues labeled sideye-layout.
 
-## Preview features
+## More features
 
 - Open the sliders icon beside Refresh for **Displays**, **Appearance**, **Launchers**, **Games** and **Updates**. Multiple secondary displays share one hotbar. The display assignments use operating system display names, which can change when a dock or video port changes. Assign distinct apps for each display.
 - The optional reconnect scan runs every five seconds when idle. Only assigned secondary displays are restored. **Apply all** groups the moves for Undo. A game-linked layout can temporarily replace the current display layout.
@@ -19,17 +27,9 @@
 - Streaming mode masks the current hotbar label, suppresses launching missing apps and requests OS capture protection for Sideye. Test your recording setup. It cannot protect other apps or guarantee invisibility.
 - Gallery exports the selected layout as JSON. You can import up to 24 presets for review. The optional online gallery reads the most recent open issues with the `sideye-layout` label on AlluvianDev/Sideye. Use raw exported JSON or a fenced JSON block in the issue body. The maintainer must assign the label. Online submissions with custom executable names are excluded. Sideye does not publish anything.
 - The opt-in updater checks stable releases at launch. Only a newer Windows x64 release with a valid Ed25519 signature can replace this executable. It retains a versioned backup and waits for your next manual restart. This does not provide Windows Authenticode signing.
-- Maintainers can prepare a stable asset with Windows PowerShell 7 and Node.js using `tools/Sign-Update.ps1 -Tag v1.4.0 -Executable ./Sideye-windows-x64.exe -KeyFile <private-key-path>`. Upload that exact executable and its .sig file under the matching stable tag. The private key is protected by Windows DPAPI, tied to the issuing Windows account and kept outside this repository. Keep the protected key safe. Do not distribute it.
+- Maintainers can prepare a stable asset with Windows PowerShell 7 and Node.js using `tools/Sign-Update.ps1 -Tag v1.0.0 -Executable ./Sideye-windows-x64.exe -KeyFile <private-key-path>`. Upload that exact executable and its .sig file under the matching stable tag. The private key is protected by Windows DPAPI, tied to the issuing Windows account and kept outside this repository. Keep the protected key safe. Do not distribute it.
 
 ![Display assignments](docs/displays.png)
-
-## Sideye
-
-**Arrange your second monitor once. Get it back every time you sign in.**
-
-Put Discord beside Spotify, give YouTube half the screen, or keep your game stats in the corner. Sideye (pronounced “side eye”) remembers where your windows go. Switch setups from a compact hotbar, or let Sideye switch when your game opens.
-
-![Sideye layout editor showing Vesktop and Spotify in a two-column split](docs/editor.png)
 
 Built with Rust and Tauri. Tested on Windows. macOS and X11 adapters are included but have not been tested on native hardware. See [platforms and permissions](#platforms-and-permissions).
 
@@ -63,7 +63,7 @@ Custom saves relative positions and sizes for up to 12 distinct apps or supporte
 
 ## First run on Windows
 
-1. [Download the portable Windows x64 executable](https://github.com/AlluvianDev/Sideye/releases/download/v1.4.0-beta.2/Sideye-1.4.0-beta.2.exe) or [build it yourself](#development). Run it as your normal Windows user. This test build is unsigned and requires Microsoft Edge WebView2.
+1. [Download the portable Windows x64 executable](https://github.com/AlluvianDev/Sideye/releases/download/v1.0.0/Sideye-windows-x64.exe) or [build it yourself](#development). Run it as your normal Windows user. Microsoft Edge WebView2 is required. Windows may warn about an unknown publisher because the EXE lacks an Authenticode signature.
 2. Check the display selector. The first start selects a non-primary display if available. With only one monitor, the editor shows the primary display and reports that only one is connected. Connecting or rearranging monitors may change their numbers. Use the refresh button after a change.
 3. Start with **Chat + music** for an even split between Vesktop and Spotify. **Game night** opens with YouTube on the left, Vesktop at the top right and a music player at the bottom right. An existing three-app Game night profile with YouTube first keeps its app choices and switches to the 50/50 Sidebar preset on upgrade. Saving or applying persists this change. **Stats** pairs OP.GG with Statlocker.
 4. Click a zone or app row to change it. Choose **Choose a running app** for a different player or helper. This stores its process name, so that app must already be open unless you set up a launcher. Selecting a preset already assigned to another zone swaps the two.
@@ -76,7 +76,7 @@ Custom saves relative positions and sizes for up to 12 distinct apps or supporte
 
 Sideye waits up to 45 seconds for the saved display and up to 45 seconds for apps. It skips automatic sign-in placement if the saved secondary display is unavailable. Click the warning on the hotbar for details. Once your display and apps are ready, choose the correct display and apply again.
 
-**Upgrading from Sidecar?** Disable its startup entry before enabling Sideye to avoid launching both. The preview reads a copy of existing layouts without game links until it saves to its separate folder. Apply a layout once to set your sign-in choice.
+**Upgrading from 0.9 or the 1.4 test build?** Download 1.0 manually. The preview version number is higher, so its updater cannot make this switch. Disable startup in the previous app and quit it from the tray. On first launch, 1.0 imports the most recently saved layouts and any associated launchers and window size measurements into its own folder. Your original files stay in place. Apply your preferred layout and enable startup in 1.0 if desired.
 
 **Reserve hotbar space** is checked by default, including on upgrade. Sideye uses the work area of the selected monitor and subtracts the hotbar height at its display scale. On a 1920 × 1080 Windows monitor with a 48 px taskbar and 50 px Sideye bar, apps get 1920 × 982. Hover over the preview dimensions to see the breakdown. Uncheck this option to use the full panel with an auto-hiding bar. In that mode the taskbar and hotbar can overlap apps. Save or apply to remember this choice across layouts.
 
@@ -134,9 +134,9 @@ The collapse button in the title bar opens the always-on-top bar without arrangi
 
 Open **Error log** to see the latest 100 entries and the local file path. The log is created on the first error. It rotates around 512 KiB and retains one previous file. Entries include timestamps, app names and error details. Review before sharing. Sideye keeps these files locally.
 
-- Windows uses `%APPDATA%\app.sideye.preview`.
-- macOS uses `~/Library/Application Support/app.sideye.preview`.
-- Linux uses `$XDG_CONFIG_HOME/app.sideye.preview` or `~/.config/app.sideye.preview`.
+- Windows uses `%APPDATA%\app.sideye.layout`.
+- macOS uses `~/Library/Application Support/app.sideye.layout`.
+- Linux uses `$XDG_CONFIG_HOME/app.sideye.layout` or `~/.config/app.sideye.layout`.
 
 The same directory contains `layouts.json`. Settings are validated and replaced using a temporary file. If a damaged file prevents loading, exit Sideye, rename that file as a backup and reopen to load defaults. Files remain on the machine when you remove the executable.
 

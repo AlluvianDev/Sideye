@@ -177,16 +177,7 @@ fn resize(
 }
 #[tauri::command]
 fn load(store: State<Store>) -> Result<Settings, String> {
-    if !store.0.join("layouts.json").exists()
-        && let Some(base) = store.0.parent()
-    {
-        let mut old = Store(base.join("app.sidecar.layout"), Default::default()).load()?;
-        for p in &mut old.profiles {
-            p.game = None;
-        }
-        return Ok(old);
-    }
-    store.load()
+    store.load_or_migrate()
 }
 #[tauri::command]
 fn save(store: State<Store>, settings: Settings) -> Result<(), String> {
@@ -374,7 +365,7 @@ fn registered_executable() -> Result<bool, String> {
     let run = windows_registry::CURRENT_USER
         .open(r"Software\Microsoft\Windows\CurrentVersion\Run")
         .map_err(error)?;
-    let Ok(command) = run.get_string("Sideye Preview") else {
+    let Ok(command) = run.get_string("Sideye") else {
         return Ok(false);
     };
     let exe = std::env::current_exe().map_err(error)?;
@@ -464,7 +455,7 @@ fn main() {
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .plugin(
             tauri_plugin_autostart::Builder::new()
-                .app_name("Sideye Preview")
+                .app_name("Sideye")
                 .arg("--startup")
                 .build(),
         )
@@ -495,6 +486,7 @@ fn main() {
             updates::update,
             privacy,
             desktop::integration,
+            desktop::open_feedback,
             desktop::quit_app,
             restore_taskbars,
             limits::app_limits,

@@ -11,6 +11,45 @@ impl Store {
     fn file(&self) -> PathBuf {
         self.0.join("layouts.json")
     }
+    // Keep earlier installations usable. A saved 1.0 layout always takes priority.
+    pub fn load_or_migrate(&self) -> Result<Settings, String> {
+        if self.file().try_exists().map_err(crate::error)? {
+            return self.load();
+        }
+        let Some(base) = self.0.parent() else {
+            return self.load();
+        };
+        let mut sources = Vec::new();
+        for id in ["app.sidecar.layout", "app.sideye.preview"] {
+            let old = Store(base.join(id), Mutex::new(()));
+            if old.file().try_exists().map_err(crate::error)? {
+                let modified = old
+                    .file()
+                    .metadata()
+                    .and_then(|m| m.modified())
+                    .map_err(crate::error)?;
+                sources.push((modified, old));
+            }
+        }
+        let Some((_, old)) = sources.into_iter().max_by_key(|(time, _)| *time) else {
+            return self.load();
+        };
+        let data = old
+            .load()
+            .map_err(|e| format!("Could not import {}: {e}", old.file().display()))?;
+        for name in ["launchers.json", "minimums.json"] {
+            let target = self.0.join(name);
+            let source = old.0.join(name);
+            if !target.try_exists().map_err(crate::error)?
+                && source.try_exists().map_err(crate::error)?
+            {
+                let bytes = fs::read(source).map_err(crate::error)?;
+                atomic_write(&target, &bytes).map_err(crate::error)?;
+            }
+        }
+        self.save(&data)?;
+        Ok(data)
+    }
     pub fn load(&self) -> Result<Settings, String> {
         match fs::read(self.file()) {
             Ok(bytes) => {
@@ -70,6 +109,31 @@ pub fn atomic_write(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn first_run_imports_latest_layout_and_companions_only_once() {
+        let root = tempfile::tempdir().unwrap();
+        let store = |id: &str| Store(root.path().join(id), Mutex::new(()));
+        let old = store("app.sidecar.layout");
+        let beta = store("app.sideye.preview");
+        let current = store("app.sideye.layout");
+        old.save(&Settings::default()).unwrap();
+        assert_eq!(current.load_or_migrate().unwrap(), old.load().unwrap());
+        fs::remove_file(current.file()).unwrap();
+        let mut settings = beta.load().unwrap();
+        settings.active = 1;
+        beta.save(&settings).unwrap();
+        for name in ["launchers.json", "minimums.json", "errors.log"] {
+            fs::write(beta.0.join(name), "{}").unwrap();
+        }
+        assert_eq!(current.load_or_migrate().unwrap(), settings);
+        for name in ["launchers.json", "minimums.json"] {
+            assert_eq!(fs::read_to_string(current.0.join(name)).unwrap(), "{}");
+        }
+        assert!(!current.0.join("errors.log").exists());
+        beta.save(&Settings::default()).unwrap();
+        assert_eq!(current.load_or_migrate().unwrap(), settings);
+        assert_eq!(old.load().unwrap(), Settings::default());
+    }
     #[test]
     fn round_trip_and_reject_corruption() {
         let dir = tempfile::tempdir().unwrap();

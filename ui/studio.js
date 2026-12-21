@@ -491,7 +491,7 @@ const studio = (() => {
     );
     const msg = el("p", "", updateMessage);
     return [
-      el("h3", "", "Sideye 1.4 Test · Beta 2"),
+      el("h3", "", `Sideye ${integration.version || ""}`.trim()),
       el(
         "p",
         "",

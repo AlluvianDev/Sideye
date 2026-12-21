@@ -4,6 +4,7 @@ use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
 #[derive(Default, Clone, serde::Serialize)]
 pub struct Integration {
     pub tray: bool,
+    version: &'static str,
     windows: bool,
     warnings: Vec<String>,
 }
@@ -11,6 +12,72 @@ pub struct Integration {
 #[tauri::command]
 pub fn integration(state: tauri::State<'_, Integration>) -> Integration {
     state.inner().clone()
+}
+
+// Only open the fixed public issue composer. Never forward logs or window data.
+const FEEDBACK: &str = concat!(
+    "https://github.com/AlluvianDev/Sideye/issues/new?body=Sideye%20",
+    env!("CARGO_PKG_VERSION"),
+    "%0A%0A%23%23%20Feedback%0A%0A",
+    "%3C!--%20Describe%20your%20idea%20or%20what%20went%20wrong.",
+    "%20Issues%20are%20public.%20Remove%20private%20details%20before%20posting.%20--%3E"
+);
+
+#[tauri::command]
+pub async fn open_feedback() -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(open_issue_draft)
+        .await
+        .map_err(crate::error)?
+        .then_some(())
+        .ok_or_else(|| "Could not open your browser. Visit https://github.com/AlluvianDev/Sideye/issues/new to leave feedback.".into())
+}
+
+#[cfg(windows)]
+fn open_issue_draft() -> bool {
+    use std::ptr::{null, null_mut};
+    use windows_sys::Win32::UI::{Shell::ShellExecuteW, WindowsAndMessaging::SW_SHOWNORMAL};
+    let url: Vec<_> = FEEDBACK.encode_utf16().chain([0]).collect();
+    // SAFETY: url remains NUL-terminated and alive for the synchronous shell call.
+    let result = unsafe {
+        ShellExecuteW(
+            null_mut(),
+            null(),
+            url.as_ptr(),
+            null(),
+            null(),
+            SW_SHOWNORMAL,
+        )
+    };
+    result as isize > 32
+}
+
+#[cfg(not(windows))]
+fn open_issue_draft() -> bool {
+    let opener = if cfg!(target_os = "macos") {
+        "/usr/bin/open"
+    } else {
+        "xdg-open"
+    };
+    std::process::Command::new(opener)
+        .arg(FEEDBACK)
+        .status()
+        .is_ok_and(|s| s.success())
+}
+
+#[test]
+fn feedback_opens_only_a_versioned_issue_draft() {
+    let url = reqwest::Url::parse(FEEDBACK).unwrap();
+    assert_eq!(url.scheme(), "https");
+    assert_eq!(url.host_str(), Some("github.com"));
+    assert_eq!(url.path(), "/AlluvianDev/Sideye/issues/new");
+    let fields: Vec<_> = url.query_pairs().collect();
+    assert_eq!(fields.len(), 1);
+    assert_eq!(fields[0].0, "body");
+    assert!(
+        fields[0]
+            .1
+            .starts_with(concat!("Sideye ", env!("CARGO_PKG_VERSION"), "\n"))
+    );
 }
 
 pub fn action(app: &AppHandle, id: &str) {
@@ -30,6 +97,7 @@ pub fn action(app: &AppHandle, id: &str) {
 
 pub fn setup(app: &AppHandle) {
     let mut state = Integration {
+        version: env!("CARGO_PKG_VERSION"),
         windows: cfg!(windows),
         ..Default::default()
     };

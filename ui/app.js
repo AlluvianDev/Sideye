@@ -121,6 +121,13 @@ window.onunhandledrejection = (e) => {
 window.onerror = (message) => {
   issue(message);
 };
+$("feedback").onclick = async () => {
+  try {
+    await invoke("open_feedback");
+  } catch (e) {
+    await issue(e);
+  }
+};
 $("log").onclick = async () => {
   const [path, text] = await invoke("logs");
   modal(
