@@ -198,7 +198,7 @@ pub fn closed(app: &AppHandle) {
  }
     }
 }
-fn restore_before_exit(app: &AppHandle) {
+pub fn restore_before_exit(app: &AppHandle) {
     if let Err(e) = app.state::<crate::taskbar::Taskbars>().restore() {
         let _ = app.state::<crate::Store>().log(&e);
     }

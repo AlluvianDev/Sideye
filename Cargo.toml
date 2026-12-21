@@ -1,6 +1,6 @@
 [package]
 name = "sideye"
-version = "1.0.1"
+version = "1.0.2"
 edition = "2024"
 description = "Second display layout manager"
 build = "build.rs"
@@ -25,7 +25,7 @@ tauri-plugin-single-instance = "2"
 
 [target.'cfg(windows)'.dependencies]
 windows-registry = "0.6"
-windows-sys = { version = "0.61", features = ["Win32_Foundation","Win32_UI_WindowsAndMessaging","Win32_System_Threading","Win32_Graphics_Dwm","Win32_UI_HiDpi","Win32_UI_Shell"] }
+windows-sys = { version = "0.61", features = ["Win32_Foundation","Win32_UI_WindowsAndMessaging","Win32_System_Threading","Win32_Graphics_Dwm","Win32_UI_HiDpi","Win32_UI_Shell","Win32_Graphics_Gdi"] }
 
 [profile.release]
 strip = true

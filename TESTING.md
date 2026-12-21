@@ -17,7 +17,7 @@ Start with a few spare windows you can move. Save any documents first. Disable *
 | Gallery | In **Gallery**, import `examples/After-hours.sideye.json`. Click its card, edit, save and export. Import the exported file. | The left window takes half the display, the right two split the height. Paths, game rules and display IDs are excluded. App names can still be visible. |
 | Gallery | Choose **Browse GitHub**. | The gallery reads public issues tagged `sideye-layout` from AlluvianDev/Sideye. Only valid built-in app layouts are shown. No uploads occur. The starter collection works offline. |
 | Settings | Try each theme and change the hotbar width and position in **Settings → Appearance**. Save, collapse, and restart. | The theme, compact width and chosen top edge position persist. |
-| Settings | Use **Settings → Updates → Check now**. | Sideye ignores earlier releases and prereleases. Automatic installation is opt-in. A newer signed stable build is required to exercise a real upgrade. |
+| Settings | Use **Settings → Updates → Check now**. | Sideye ignores earlier releases and prereleases. Automatic installation defaults to on for new users. Existing preferences are preserved. A newer signed stable build is required to exercise a real upgrade. |
 
 **Window sizing** — In Design layout, check the Add app button directly under Apps. Try a smaller Spotifast zone. Where a confirmed size is available, the row shows Tested. A Hint is advisory. Fit sizes expands undersized boxes. Verify the side-by-side and stacked previews before applying.
 
@@ -28,3 +28,7 @@ Start with a few spare windows you can move. Save any documents first. Disable *
 **Feedback** — Click Feedback beside Error log. Confirm that your browser opens a public issue draft for AlluvianDev/Sideye with the app version and no personal details. Close the tab without submitting a test issue.
 
 For an unexpected result, open **Error log**. Include the Sideye version, display sizes and scaling, expected result and actual result when reporting. Review the log for private details before sharing.
+
+- Launch or manually install a signed newer release. Confirm the active theme, download, signature check, installation and completion sequence remain on screen for at least three seconds. Confirm the version changes after restart.
+- Leave the app in the tray with automatic updates enabled. A new stable release should be installed within one polling cycle (15 minutes plus transfer time). No editor, notifications or foreground switch should appear. Quit, reopen and verify the version. Check that only the matching previous executable and update record are removed after successful startup.
+- For recovery testing use an isolated app identifier and a blank test page. Missing startup response triggers recovery after about 24 seconds. A visible, unobstructed white surface triggers recovery after four samples. Confirm the error log reports the trigger and safe mode never repeats the automatic restart.

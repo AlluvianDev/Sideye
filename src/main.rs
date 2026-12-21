@@ -5,6 +5,7 @@ mod capture;
 mod desktop;
 mod fit;
 mod games;
+mod health;
 mod library;
 mod limits;
 mod taskbar;
@@ -486,7 +487,7 @@ fn main() {
                 .arg("--startup")
                 .build(),
         )
-        .setup(|app| {
+        .setup(move |app| {
             let dir = app.path().app_config_dir()?;
             let log_dir = dir.clone();
             let old = std::panic::take_hook();
@@ -500,6 +501,10 @@ fn main() {
             app.manage(PendingRaise::default());
             app.manage(Store(dir, Default::default()));
             desktop::setup(app.handle());
+            health::start(app.handle(), safe);
+            if !safe && cfg!(all(windows, target_arch = "x86_64")) {
+                updates::background(app.handle().clone());
+            }
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -510,7 +515,10 @@ fn main() {
             library::pick_launcher,
             library::parse_layout,
             library::export_layout,
-            updates::update,
+            updates::check_update,
+            updates::install_update,
+            updates::restart_updated,
+            health::pulse,
             privacy,
             desktop::integration,
             desktop::open_feedback,

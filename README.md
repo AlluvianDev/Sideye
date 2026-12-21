@@ -1,10 +1,10 @@
-# Sideye 1.0.1
+# Sideye 1.0.2
 
 **Arrange your second monitor once. Get it back every time you sign in.**
 
 Put Discord beside Spotify, give YouTube half the screen, or keep your game stats in the corner. Sideye (pronounced “side eye”) remembers where your windows go. Switch setups from a compact hotbar, or let Sideye switch when your game opens.
 
-[Download for Windows x64](https://github.com/AlluvianDev/Sideye/releases/download/v1.0.1/Sideye-windows-x64.exe) · [Release notes](https://github.com/AlluvianDev/Sideye/releases/tag/v1.0.1) · [Feedback](https://github.com/AlluvianDev/Sideye/issues/new) · [Testing checklist](TESTING.md)
+[Download for Windows x64](https://github.com/AlluvianDev/Sideye/releases/download/v1.0.2/Sideye-windows-x64.exe) · [Release notes](https://github.com/AlluvianDev/Sideye/releases/tag/v1.0.2) · [Feedback](https://github.com/AlluvianDev/Sideye/issues/new) · [Testing checklist](TESTING.md)
 
 ![Sideye layout editor showing Vesktop and Spotify in a two-column split](docs/editor.png)
 
@@ -26,8 +26,9 @@ Put Discord beside Spotify, give YouTube half the screen, or keep your game stat
 - Launch paths are selected locally through the file picker. They are saved in `launchers.json` and excluded from exports. Only select trusted applications. Launchers that delegate to another process may require manually selecting the running app instead.
 - Streaming mode masks the current hotbar label, suppresses launching missing apps and requests OS capture protection for Sideye. Test your recording setup. It cannot protect other apps or guarantee invisibility.
 - Gallery exports the selected layout as JSON. You can import up to 24 presets for review. The optional online gallery reads the most recent open issues with the `sideye-layout` label on AlluvianDev/Sideye. Use raw exported JSON or a fenced JSON block in the issue body. The maintainer must assign the label. Online submissions with custom executable names are excluded. Sideye does not publish anything.
-- The opt-in updater checks stable releases at launch. Only a newer Windows x64 release with a valid Ed25519 signature can replace this executable. It retains a versioned backup and waits for your next manual restart. This does not provide Windows Authenticode signing.
-- Maintainers can prepare a stable asset with Windows PowerShell 7 and Node.js using `tools/Sign-Update.ps1 -Tag v1.0.1 -Executable ./Sideye-windows-x64.exe -KeyFile <private-key-path>`. Upload that exact executable and its .sig file under the matching stable tag. The private key is protected by Windows DPAPI, tied to the issuing Windows account and kept outside this repository. Keep the protected key safe. Do not distribute it.
+- Sideye checks GitHub for a new stable version on launch. **Settings → Updates** controls automatic installation. It defaults to on for new profiles and preserves a saved off setting from earlier builds. When enabled on Windows x64, Sideye checks every 15 minutes even in the tray. It verifies each release against its built-in Ed25519 key before replacing the portable EXE.
+- Launch and manual updates show a themed installation sequence for at least three seconds and restart Sideye. Background installs leave the active session and window focus alone. They take effect when you next quit and reopen Sideye. Once the new UI is healthy, Sideye removes the previous executable only if both files still match its update record. Old backups made without a record are left alone. Windows Authenticode signing is separate.
+- Maintainers can prepare a stable asset with Windows PowerShell 7 and Node.js using `tools/Sign-Update.ps1 -Tag v1.0.2 -Executable ./Sideye-windows-x64.exe -KeyFile <private-key-path>`. Upload that exact executable and its .sig file under the matching stable tag. The private key is protected by Windows DPAPI, tied to the issuing Windows account and kept outside this repository. Keep the protected key safe. Do not distribute it.
 
 ![Display assignments](docs/displays.png)
 
@@ -63,7 +64,7 @@ Custom saves relative positions and sizes for up to 12 distinct apps or supporte
 
 ## First run on Windows
 
-1. [Download the portable Windows x64 executable](https://github.com/AlluvianDev/Sideye/releases/download/v1.0.1/Sideye-windows-x64.exe) or [build it yourself](#development). Run it as your normal Windows user. Microsoft Edge WebView2 is required. Windows may warn about an unknown publisher because the EXE lacks an Authenticode signature.
+1. [Download the portable Windows x64 executable](https://github.com/AlluvianDev/Sideye/releases/download/v1.0.2/Sideye-windows-x64.exe) or [build it yourself](#development). Run it as your normal Windows user. Microsoft Edge WebView2 is required. Windows may warn about an unknown publisher because the EXE lacks an Authenticode signature.
 2. Check the display selector. The first start selects a non-primary display if available. With only one monitor, the editor shows the primary display and reports that only one is connected. Connecting or rearranging monitors may change their numbers. Use the refresh button after a change.
 3. Start with **Chat + music** for an even split between Vesktop and Spotify. **Game night** opens with YouTube on the left, Vesktop at the top right and a music player at the bottom right. An existing three-app Game night profile with YouTube first keeps its app choices and switches to the 50/50 Sidebar preset on upgrade. Saving or applying persists this change. **Stats** pairs OP.GG with Statlocker.
 4. Click a zone or app row to change it. Choose **Choose a running app** for a different player or helper. This stores its process name, so that app must already be open unless you set up a launcher. Selecting a preset already assigned to another zone swaps the two.
@@ -131,6 +132,8 @@ The collapse button in the title bar opens the always-on-top bar without arrangi
 | Linux Wayland | General placement is unavailable. Sideye reports this on listing or applying. Use an X11 session for window control. The compositor also controls the bar position. |
 
 ## Troubleshooting
+
+**Automatic recovery on Windows** checks for a missing startup response, a stuck foreground editor and a persistently white window. Sideye tests nine visible points in its own window every three seconds. Four consecutive white checks trigger a single safe-mode restart. No screenshots are saved. Open **Error log** to see the trigger, last startup phase, response age and mode. These observations help narrow down a problem but cannot prove a particular driver or runtime failed. Recovery can discard unsaved edits.
 
 **Blank screen on Windows?** Right-click the Sideye tray icon and choose **Restart in safe mode**. For this launch Sideye uses a separate WebView2 profile, disables hardware acceleration and skips sign-in restore. You can also start the EXE with `--safe-mode`. Your saved layouts are preserved. The next normal launch uses your usual browser profile.
 

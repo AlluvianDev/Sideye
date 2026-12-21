@@ -1011,15 +1011,32 @@ $("display").onchange = async () => {
   render();
 };
 $("refresh").onclick = () => refresh();
+let phase = "loading settings";
+async function pulse() {
+  try {
+    return await invoke("pulse", { phase });
+  } finally {
+    setTimeout(() => pulse().catch(() => {}), 4000);
+  }
+}
 async function start() {
   try {
     await window.__TAURI__.event.listen("desktop-action", desktopAction);
+    const safe = await pulse();
     settings = await invoke("load");
     studio.initialize();
     const login = Boolean(await invoke("at_login"));
     const target = settings.display;
     if (login) settings.active = settings.last_applied ?? settings.active;
+    phase = "detecting displays";
     await refresh(login);
+    phase = "checking updates";
+    const result = await studio.update(
+      !safe && settings.preferences.auto_updates !== false,
+    );
+    if (result === "Restarting Sideye…") return;
+    if (result !== "Up to date.") status(result);
+    phase = "restoring layout";
     if (login) {
       await win.show();
       try {
@@ -1059,8 +1076,12 @@ async function start() {
       status("Desktop controls unavailable · See Shortcuts");
     await updateStartup();
     await studio.ready(login);
+    window.sideyeStarted = true;
+    phase = "ready";
+    await invoke("pulse", { phase });
     setInterval(checkGame, 4000);
   } catch (e) {
+    phase = "error";
     if (!settings) {
       document
         .querySelectorAll(

@@ -5,9 +5,11 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>Sideye</title>
     <link rel="stylesheet" href="style.css" />
+    <script src="diagnostics.js"></script>
     <script defer src="sizing.js"></script>
     <script defer src="designer.js"></script>
     <script defer src="studio.js"></script>
+    <script defer src="upgrade.js"></script>
     <script defer src="app.js"></script>
   </head>
   <body>
@@ -191,6 +193,16 @@
       <button id="edit" data-icon="settings-2" title="Edit layout"></button>
       <button class="quit" data-icon="x" title="Close to tray"></button>
     </div>
+    <dialog id="upgrade" aria-labelledby="upgrade-title">
+      <div class="install-brand"><i class="mark"></i>SIDEYE <span id="upgrade-version"></span></div>
+      <div class="install-scene" aria-hidden="true">
+        <div class="install-display"><i></i><i></i><i></i></div>
+        <span>✓</span>
+      </div>
+      <h2 id="upgrade-title" role="status"></h2>
+      <div class="install-steps"><i></i><i></i><i></i></div>
+      <p id="upgrade-detail"></p>
+    </dialog>
     <dialog id="dialog">
       <div class="row">
         <h2 id="heading"></h2>

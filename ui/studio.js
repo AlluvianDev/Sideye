@@ -474,7 +474,12 @@ const studio = (() => {
     if (updating) return "An update check is already running.";
     updating = true;
     try {
-      updateMessage = await invoke("update", { installNow });
+      const tag = await invoke("check_update");
+      updateMessage = !tag
+        ? "Up to date."
+        : installNow
+          ? await upgrade.install(tag)
+          : tag + " available. Choose Install update to continue.";
       return updateMessage;
     } catch (e) {
       updateMessage = String(e);
@@ -487,7 +492,7 @@ const studio = (() => {
   function updates() {
     const auto = check(
       "Install signed stable updates automatically",
-      prefs().auto_updates,
+      prefs().auto_updates !== false,
     );
     const msg = el("p", "", updateMessage);
     return [
@@ -495,7 +500,7 @@ const studio = (() => {
       el(
         "p",
         "",
-        "Check GitHub for a newer stable release. Automatic updates check on launch, verify the publisher signature and install for your next restart. The previous executable is kept as a backup.",
+        "Sideye checks GitHub on launch. Automatic installation also checks every 15 minutes. Background updates activate on your next launch. Only verified stable releases are installed.",
       ),
       auto,
       actions(
@@ -603,7 +608,7 @@ const studio = (() => {
   async function ready(login) {
     known = monitors.map(signature);
     if (prefs().streaming) await protect(true);
-    if (prefs().auto_updates) void update(true).then(status);
+
     setInterval(
       () =>
         poll().catch((e) => {
@@ -619,6 +624,7 @@ const studio = (() => {
   }
   return {
     initialize,
+    update,
     caption,
     remember,
     selectDisplay,

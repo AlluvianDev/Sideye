@@ -47,7 +47,7 @@ pub struct Preferences {
     pub bindings: std::collections::BTreeMap<String, usize>,
     pub reconnect: bool,
     pub streaming: bool,
-    pub auto_updates: bool,
+    pub auto_updates: Option<bool>,
     pub theme: String,
     pub position: String,
     pub compact_bar: bool,

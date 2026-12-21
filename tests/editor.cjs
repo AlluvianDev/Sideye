@@ -21,7 +21,11 @@ const { chromium } = require("playwright"),
       };
       window.__TAURI__ = {
         event: {
-          listen: async (_, fn) => {
+          listen: async (channel, fn) => {
+            if (channel === "update-stage") {
+              window.stage = fn;
+              return () => {};
+            }
             window.action = (payload) => fn({ payload });
           },
         },
@@ -38,7 +42,21 @@ const { chromium } = require("playwright"),
             if (name === "quit_app") window.quit = true;
             if (name === "privacy") window.protectedBar = args.enabled;
             if (name === "community") return [];
-            if (name === "update") return "Up to date.";
+            if (name === "pulse") return location.search.includes("safe");
+            if (name === "check_update") {
+              window.checked = true;
+              return location.search.includes("upgrade") ? "v1.0.3" : null;
+            }
+            if (name === "install_update") {
+              window.started = performance.now();
+              window.stage({ payload: "verify" });
+              window.stage({ payload: "install" });
+              if (location.search.includes("bad"))
+                throw Error("Invalid signature");
+              return;
+            }
+            if (name === "restart_updated")
+              window.elapsed = performance.now() - window.started;
             if (name === "launchers")
               return { "Radio.exe": "C:/Apps/Radio.exe" };
             if (name === "pick_launcher") return "Radio.exe";
@@ -58,7 +76,7 @@ const { chromium } = require("playwright"),
                 tray: true,
                 windows: true,
                 warnings: [],
-                version: "1.0.1",
+                version: "1.0.2",
               };
             if (name === "undo_arrangement") window.undone = true;
             const login = location.search.includes("login");
@@ -479,7 +497,7 @@ const { chromium } = require("playwright"),
     await page.waitForSelector("text=Deadlock · Running");
     await shot("companions");
     await page.click("text=Updates");
-    await page.waitForSelector("#dialog:has-text('Sideye 1.0.1')");
+    await page.waitForSelector("#dialog:has-text('Sideye 1.0.2')");
     await page.click("text=Check now");
     await page.waitForSelector("text=Up to date.");
     await page.click("#dismiss");
@@ -537,6 +555,22 @@ const { chromium } = require("playwright"),
     const batches = await page.evaluate(() => window.batches);
     assert.equal(batches[0], batches[1]);
     assert.notEqual(batches[1], batches[2]);
+    await page.goto("http://sideye.test/index.html?upgrade");
+    await page.waitForSelector("#upgrade[open]");
+    await page.waitForSelector('#upgrade[data-stage="2"]');
+    await shot("install");
+    await page.waitForSelector('#upgrade[data-stage="3"]');
+    await page.waitForTimeout(480);
+    await shot("complete");
+    await page.waitForFunction(() => window.elapsed >= 3000);
+    await page.goto("http://sideye.test/index.html?upgrade-safe");
+    await page.waitForFunction(() => window.checked);
+    assert.equal(await page.evaluate(() => window.started), undefined);
+    await page.goto("http://sideye.test/index.html?upgrade-bad");
+    await page.waitForFunction(
+      () => window.reported === "Error: Invalid signature",
+    );
+    assert.equal(await page.evaluate(() => window.elapsed), undefined);
     console.log("UI passed");
   } finally {
     await browser.close();
